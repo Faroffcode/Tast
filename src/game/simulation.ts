@@ -7,22 +7,58 @@ export interface SimulationState {
   money: number;
   totalSold: number;
   totalProduced: Partial<Record<ResourceId, number>>;
+  totalPowerGenerated: number;
+  totalPowerConsumed: number;
 }
 
 const BUFFER_CAPACITY = 100;
+const GENERATOR_OUTPUT_PER_SECOND = 20;
+const POWER_DEMAND: Partial<Record<Machine["type"], number>> = {
+  extractor: 0.5,
+  crusher: 1,
+  smelter: 1.5
+};
 const SALE_PRICES: Partial<Record<ResourceId, number>> = { "iron-ingot": 10 };
 
 function addBuffer(buffer: Partial<Record<ResourceId, number>>, resource: ResourceId, amount: number) {
   buffer[resource] = (buffer[resource] ?? 0) + amount;
 }
 
-function processMachine(machine: Machine, dt: number, totals: Partial<Record<ResourceId, number>>) {
+function processMachine(machine: Machine, dt: number, totals: Partial<Record<ResourceId, number>>, state: SimulationState) {
   if (!machine.enabled) {
     machine.status = "disabled";
     machine.blockedReason = "Machine manually disabled.";
     return;
   }
   machine.blockedReason = undefined;
+
+  if (machine.type === "generator") {
+    const amount = Math.min(GENERATOR_OUTPUT_PER_SECOND * dt, BUFFER_CAPACITY * 2 - (machine.outputBuffers.electricity ?? 0));
+    if (amount > 0) {
+      addBuffer(machine.outputBuffers, "electricity", amount);
+      totals.electricity = (totals.electricity ?? 0) + amount;
+      state.totalPowerGenerated += amount;
+      machine.status = "running";
+    } else {
+      machine.status = "output-blocked";
+      machine.blockedReason = "Power output buffer is full. Connect more consumers.";
+    }
+    return;
+  }
+
+  const demand = POWER_DEMAND[machine.type] ?? 0;
+  if (demand > 0) {
+    const availablePower = machine.inputBuffers.electricity ?? 0;
+    const requiredPower = demand * dt;
+    if (availablePower + 1e-9 < requiredPower) {
+      machine.status = "no-power";
+      machine.blockedReason = "Insufficient electricity. Connect a generator to the power input.";
+      return;
+    }
+    machine.inputBuffers.electricity = Math.max(0, availablePower - requiredPower);
+    state.totalPowerConsumed += requiredPower;
+  }
+
   if (machine.type === "extractor") {
     const amount = Math.min(machine.productionRate * dt, BUFFER_CAPACITY - (machine.outputBuffers["iron-ore"] ?? 0));
     if (amount > 0) {
@@ -77,11 +113,10 @@ function processMachine(machine: Machine, dt: number, totals: Partial<Record<Res
     return;
   }
   machine.status = "idle";
-  machine.blockedReason = machine.type === "generator" ? "Power network simulation is not active yet." : undefined;
 }
 
 export function createSimulationState(machines: Machine[], connections: Connection[], money: number): SimulationState {
-  return { machines, connections, money, totalSold: 0, totalProduced: {} };
+  return { machines, connections, money, totalSold: 0, totalProduced: {}, totalPowerGenerated: 0, totalPowerConsumed: 0 };
 }
 
 export function tickSimulation(state: SimulationState, dt = 0.1): SimulationState {
@@ -90,9 +125,12 @@ export function tickSimulation(state: SimulationState, dt = 0.1): SimulationStat
     inputBuffers: { ...machine.inputBuffers },
     outputBuffers: { ...machine.outputBuffers }
   }));
-  const next: SimulationState = { ...state, machines, connections: state.connections.map(link => ({ ...link })), totalProduced: { ...state.totalProduced } };
+  const next: SimulationState = {
+    ...state, machines, connections: state.connections.map(link => ({ ...link })),
+    totalProduced: { ...state.totalProduced }
+  };
 
-  for (const machine of machines) processMachine(machine, dt, next.totalProduced);
+  for (const machine of machines) processMachine(machine, dt, next.totalProduced, next);
 
   for (const link of next.connections) {
     const source = machines.find(machine => machine.id === link.fromMachineId);
@@ -103,7 +141,7 @@ export function tickSimulation(state: SimulationState, dt = 0.1): SimulationStat
     if (!output || !input) continue;
     const available = source.outputBuffers[link.resourceId] ?? 0;
     const destination = target.inputBuffers[link.resourceId] ?? 0;
-    const transfer = Math.min(available, link.maxRatePerSecond * dt, input.capacity - destination);
+    const transfer = Math.min(available, link.maxRatePerSecond * dt, output.maxRatePerSecond * dt, input.maxRatePerSecond * dt, input.capacity - destination);
     if (transfer <= 0) continue;
     source.outputBuffers[link.resourceId] = available - transfer;
     addBuffer(target.inputBuffers, link.resourceId, transfer);
