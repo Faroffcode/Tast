@@ -4,13 +4,15 @@ import { createSimulationState, tickSimulation } from "./simulation";
 import { applyOfflineProgress } from "./persistence";
 import { createMachine, type Connection } from "../types";
 
+const starterMachines = () => [
+  createMachine("extractor", "extractor-1", 0, 0),
+  createMachine("crusher", "crusher-1", 240, 0),
+  createMachine("smelter", "smelter-1", 480, 0),
+  createMachine("market", "market-1", 720, 0)
+];
+
 describe("FactoryOS node connections", () => {
-  const machines = [
-    createMachine("extractor", "extractor-1", 0, 0),
-    createMachine("crusher", "crusher-1", 240, 0),
-    createMachine("smelter", "smelter-1", 480, 0),
-    createMachine("market", "market-1", 720, 0)
-  ];
+  const machines = starterMachines();
 
   it("accepts matching output-to-input resource ports", () => {
     const result = validateConnection(machines, [], "extractor-1", "ore-out", "crusher-1", "ore-in");
@@ -34,23 +36,39 @@ describe("FactoryOS node connections", () => {
     expect(result.reason).toContain("already connected");
   });
 
-  it("moves ore through a connected chain and sells ingots", () => {
+  it("moves materials and sells ingots when the production line is powered", () => {
+    const poweredMachines = [...starterMachines(), createMachine("generator", "generator-1", -240, 0)];
     const links: Connection[] = [
+      { id: "p1", fromMachineId: "generator-1", fromPortId: "power-out", toMachineId: "extractor-1", toPortId: "power-in", resourceId: "electricity", maxRatePerSecond: 20 },
+      { id: "p2", fromMachineId: "generator-1", fromPortId: "power-out", toMachineId: "crusher-1", toPortId: "power-in", resourceId: "electricity", maxRatePerSecond: 20 },
+      { id: "p3", fromMachineId: "generator-1", fromPortId: "power-out", toMachineId: "smelter-1", toPortId: "power-in", resourceId: "electricity", maxRatePerSecond: 20 },
       { id: "l1", fromMachineId: "extractor-1", fromPortId: "ore-out", toMachineId: "crusher-1", toPortId: "ore-in", resourceId: "iron-ore", maxRatePerSecond: 4 },
       { id: "l2", fromMachineId: "crusher-1", fromPortId: "fragment-out", toMachineId: "smelter-1", toPortId: "fragment-in", resourceId: "iron-fragment", maxRatePerSecond: 4 },
       { id: "l3", fromMachineId: "smelter-1", fromPortId: "ingot-out", toMachineId: "market-1", toPortId: "ingot-in", resourceId: "iron-ingot", maxRatePerSecond: 4 }
     ];
-    let state = createSimulationState(machines, links, 250);
-    for (let i = 0; i < 200; i++) state = tickSimulation(state, 0.1);
+    let state = createSimulationState(poweredMachines, links, 250);
+    for (let i = 0; i < 300; i++) state = tickSimulation(state, 0.1);
     expect(state.totalSold).toBeGreaterThan(0);
     expect(state.money).toBeGreaterThan(250);
-    expect(state.totalProduced["iron-ore"]).toBeGreaterThan(0);
+    expect(state.totalPowerGenerated).toBeGreaterThan(0);
+    expect(state.totalPowerConsumed).toBeGreaterThan(0);
+  });
+
+  it("blocks powered machinery without an electricity connection", () => {
+    const state = createSimulationState([createMachine("extractor", "e1", 0, 0)], [], 250);
+    const next = tickSimulation(state, 0.1);
+    expect(next.machines[0].status).toBe("no-power");
+    expect(next.totalProduced["iron-ore"] ?? 0).toBe(0);
   });
 });
 
 describe("FactoryOS offline progress", () => {
   it("simulates production while the game is closed", () => {
+    const machines = [...starterMachines(), createMachine("generator", "generator-1", -240, 0)];
     const links: Connection[] = [
+      { id: "p1", fromMachineId: "generator-1", fromPortId: "power-out", toMachineId: "extractor-1", toPortId: "power-in", resourceId: "electricity", maxRatePerSecond: 20 },
+      { id: "p2", fromMachineId: "generator-1", fromPortId: "power-out", toMachineId: "crusher-1", toPortId: "power-in", resourceId: "electricity", maxRatePerSecond: 20 },
+      { id: "p3", fromMachineId: "generator-1", fromPortId: "power-out", toMachineId: "smelter-1", toPortId: "power-in", resourceId: "electricity", maxRatePerSecond: 20 },
       { id: "off-1", fromMachineId: "extractor-1", fromPortId: "ore-out", toMachineId: "crusher-1", toPortId: "ore-in", resourceId: "iron-ore", maxRatePerSecond: 4 },
       { id: "off-2", fromMachineId: "crusher-1", fromPortId: "fragment-out", toMachineId: "smelter-1", toPortId: "fragment-in", resourceId: "iron-fragment", maxRatePerSecond: 4 },
       { id: "off-3", fromMachineId: "smelter-1", fromPortId: "ingot-out", toMachineId: "market-1", toPortId: "ingot-in", resourceId: "iron-ingot", maxRatePerSecond: 4 }
