@@ -6,7 +6,7 @@ FactoryOS is an offline-first industrial automation and idle tycoon game. Design
 
 ## Project status
 
-**Phase 2 prototype — node connections and basic production simulation.** The repository includes the React + TypeScript desktop-style workspace, PixiJS machine nodes, typed ports, connection validation, a deterministic 100 ms simulation tick and a starter iron production chain. IndexedDB saves, offline progress, power balancing and research are still planned.
+**Phase 3 prototype — node connections, production simulation and offline-first local saves.** The repository includes the React + TypeScript desktop-style workspace, PixiJS machine nodes, typed ports, connection validation, a deterministic 100 ms simulation tick and a starter iron production chain. Power balancing, research and advanced progression are still planned.
 
 ## Current prototype
 
