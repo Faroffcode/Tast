@@ -96,6 +96,11 @@ export default function App() {
     setNotice(`Connected ${RESOURCE_LABELS[result.resourceId]}. Material transfer is now active.`);
   }, [machines, connections]);
 
+  const removeConnection = useCallback((connectionId: string) => {
+    setGame(current => ({ ...current, connections: current.connections.filter(link => link.id !== connectionId) }));
+    setNotice("Connection removed.");
+  }, []);
+
   const resetLayout = useCallback(() => {
     setGame(createSimulationState(initialMachines.map(machine => ({ ...machine, inputBuffers: {}, outputBuffers: {}, progress: 0 })), [], 250));
     setSelectedId("m-1");
@@ -158,6 +163,11 @@ export default function App() {
             <div className="inspector-section"><label>OPERATING STATUS</label><div className="status-row"><span className={selected.enabled ? "status-pill running" : "status-pill disabled"}>{selected.status.toUpperCase().replace("-", " ")}</span><button className="text-button" onClick={() => updateMachine(selected.id, { enabled: !selected.enabled, status: selected.enabled ? "disabled" : "idle" })}>{selected.enabled ? "Disable" : "Enable"}</button></div>{selected.blockedReason && <p className="blocked-reason">{selected.blockedReason}</p>}</div>
             <div className="inspector-section"><label>RESOURCE BUFFERS</label>{selectedDefinition.ports.map(port => <div className="metric-row" key={port.id}><span>{port.label}</span><strong>{((port.direction === "input" ? selected.inputBuffers[port.resource] : selected.outputBuffers[port.resource]) ?? 0).toFixed(2)}</strong></div>)}</div>
             <div className="inspector-section"><label>MACHINE INFORMATION</label><div className="metric-row"><span>Production rate</span><strong>{selected.productionRate.toFixed(2)} /s</strong></div><div className="metric-row"><span>Upgrade level</span><strong>{selected.level}</strong></div><div className="metric-row"><span>Connected links</span><strong>{connections.filter(link => link.fromMachineId === selected.id || link.toMachineId === selected.id).length}</strong></div></div>
+            <div className="inspector-section"><label>CONNECTED LINKS</label>
+              {connections.filter(link => link.fromMachineId === selected.id || link.toMachineId === selected.id).length === 0
+                ? <p className="blocked-reason">No links connected.</p>
+                : connections.filter(link => link.fromMachineId === selected.id || link.toMachineId === selected.id).map(link => <div className="link-row" key={link.id}><span>{RESOURCE_LABELS[link.resourceId]}</span><button className="text-button" onClick={() => removeConnection(link.id)}>Disconnect</button></div>)}
+            </div>
             <div className="inspector-actions"><button className="primary-button" onClick={upgradeSelected} disabled={money < 100 * selected.level}>Upgrade · ${100 * selected.level}</button><button className="danger-button" onClick={deleteSelected}><Trash2 size={14}/> Remove machine</button></div>
           </> : <div className="empty-inspector"><Factory size={28}/><strong>No machine selected</strong><span>Select a machine on the workspace to inspect its properties.</span></div>}
           <div className="inspector-hint"><BatteryCharging size={15}/>{notice}</div>
