@@ -5,7 +5,7 @@
 **Mode:** Single-player, offline-first  
 **Initial platform:** Desktop browser; responsive touch support is a later milestone  
 **Visual direction:** Realistic industrial computer desktop / SCADA-inspired control software  
-**Project status:** Phase 2 prototype implemented; simulation, persistence and progression remain in development
+**Project status:** Phase 3 prototype implemented; power balancing and progression remain in development
 
 ---
 
@@ -791,3 +791,18 @@ The current implementation is intentionally a prototype, not a complete implemen
 4. Invalid resource or direction combinations are rejected with a reason in the inspector notice.
 5. Start the simulation and watch buffers fill, resources move along links and the market sell completed ingots.
 
+
+
+## 20. Phase 3 implementation status
+
+Phase 3 adds the offline-first single-player loop:
+
+- Factory state is stored locally in IndexedDB under a versioned save envelope.
+- Autosave runs after state changes with a short debounce; no account or server is required.
+- Returning to the game restores the last saved factory and advances the simulation by elapsed wall-clock time.
+- Offline catch-up is capped at eight hours to keep startup bounded.
+- Catch-up advances in one-second steps so the production, transport and market order remains consistent.
+- Production statistics track ore extracted, fragments crushed, ingots smelted and ingots sold.
+- The bottleneck monitor lists machines waiting for input, blocked on output or without power (where applicable).
+
+The game remains playable without a network connection after its app assets have been loaded and cached by the browser. A service worker / installable PWA shell is not yet included, so first load still requires the hosted app to be reachable. Power generation and consumption are also not yet implemented as a functioning network; the generator remains a catalogue placeholder.
