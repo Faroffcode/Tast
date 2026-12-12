@@ -1,4 +1,4 @@
-export type MachineType = "extractor" | "crusher" | "smelter" | "market" | "storage" | "generator";
+export type MachineType = "extractor" | "crusher" | "smelter" | "market" | "storage" | "generator" | "battery";
 export type ResourceId = "iron-ore" | "iron-fragment" | "iron-ingot" | "electricity";
 export type MachineStatus = "running" | "idle" | "waiting-input" | "output-blocked" | "no-power" | "disabled" | "fault";
 export type PortDirection = "input" | "output";
@@ -59,8 +59,13 @@ export const MACHINE_CATALOG: MachineDefinition[] = [
   { type: "crusher", name: "Crusher", description: "Converts iron ore into fragments. Requires 1 power unit/s.", cost: 180, color: 0x8b9bb4, output: "Iron fragments", ports: [powerInput(), port("ore-in", "Ore input", "input", "iron-ore"), port("fragment-out", "Fragment output", "output", "iron-fragment")] },
   { type: "smelter", name: "Smelter", description: "Smelts fragments into iron ingots. Requires 1.5 power units/s.", cost: 350, color: 0xf59e0b, output: "Iron ingots", ports: [powerInput(), port("fragment-in", "Fragment input", "input", "iron-fragment"), port("ingot-out", "Ingot output", "output", "iron-ingot")] },
   { type: "market", name: "Market", description: "Sells incoming iron ingots.", cost: 250, color: 0x22c55e, output: "Credits", ports: [port("ingot-in", "Ingot input", "input", "iron-ingot")] },
-  { type: "storage", name: "Storage", description: "Buffers iron ore between machines.", cost: 150, color: 0x06b6d4, output: "Storage capacity", ports: [port("ore-in", "Ore input", "input", "iron-ore"), port("ore-out", "Ore output", "output", "iron-ore")] },
-  { type: "generator", name: "Generator", description: "Generates 20 power units per second.", cost: 150, color: 0xa78bfa, output: "Electricity", ports: [port("power-out", "Power output", "output", "electricity", 20, 200)] }
+  { type: "storage", name: "Storage", description: "Buffers ore, fragments and ingots. 500 units per resource.", cost: 150, color: 0x06b6d4, output: "Multi-resource storage", ports: [
+    port("ore-in", "Ore input", "input", "iron-ore", 8, 500), port("ore-out", "Ore output", "output", "iron-ore", 8, 500),
+    port("fragment-in", "Fragment input", "input", "iron-fragment", 8, 500), port("fragment-out", "Fragment output", "output", "iron-fragment", 8, 500),
+    port("ingot-in", "Ingot input", "input", "iron-ingot", 8, 500), port("ingot-out", "Ingot output", "output", "iron-ingot", 8, 500)
+  ] },
+  { type: "generator", name: "Generator", description: "Generates 20 power units per second.", cost: 150, color: 0xa78bfa, output: "Electricity", ports: [port("power-out", "Power output", "output", "electricity", 20, 200)] },
+  { type: "battery", name: "Battery", description: "Stores up to 500 electricity units. Charges and discharges at 10 units/s.", cost: 300, color: 0xeab308, output: "Stored electricity", ports: [port("charge-in", "Charge input", "input", "electricity", 10, 500), port("power-out", "Power output", "output", "electricity", 10, 500)] }
 ];
 
 export const RESOURCE_LABELS: Record<ResourceId, string> = {
