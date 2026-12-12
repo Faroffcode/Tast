@@ -127,7 +127,9 @@ export function tickSimulation(state: SimulationState, dt = 0.1): SimulationStat
   }));
   const next: SimulationState = {
     ...state, machines, connections: state.connections.map(link => ({ ...link })),
-    totalProduced: { ...state.totalProduced }
+    totalProduced: { ...state.totalProduced },
+    totalPowerGenerated: state.totalPowerGenerated ?? 0,
+    totalPowerConsumed: state.totalPowerConsumed ?? 0
   };
 
   for (const machine of machines) processMachine(machine, dt, next.totalProduced, next);
