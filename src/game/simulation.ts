@@ -49,6 +49,22 @@ function processMachine(machine: Machine, dt: number, totals: Partial<Record<Res
     return;
   }
 
+  if (machine.type === "battery") {
+    const stored = machine.outputBuffers.electricity ?? 0;
+    const incoming = machine.inputBuffers.electricity ?? 0;
+    const charge = Math.min(incoming, BATTERY_RATE_PER_SECOND * dt, BATTERY_CAPACITY - stored);
+    if (charge > 0) {
+      machine.inputBuffers.electricity = incoming - charge;
+      addBuffer(machine.outputBuffers, "electricity", charge);
+      machine.status = "running";
+      machine.blockedReason = undefined;
+    } else {
+      machine.status = stored > 0 ? "idle" : "waiting-input";
+      machine.blockedReason = stored > 0 ? undefined : "Waiting for electricity to charge.";
+    }
+    return;
+  }
+
   const demand = POWER_DEMAND[machine.type] ?? 0;
   if (demand > 0) {
     const availablePower = machine.inputBuffers.electricity ?? 0;
@@ -104,15 +120,20 @@ function processMachine(machine: Machine, dt: number, totals: Partial<Record<Res
     return;
   }
   if (machine.type === "storage") {
-    const amount = Math.min(machine.inputBuffers["iron-ore"] ?? 0, 4 * dt, BUFFER_CAPACITY - (machine.outputBuffers["iron-ore"] ?? 0));
-    if (amount > 0) {
-      machine.inputBuffers["iron-ore"] = (machine.inputBuffers["iron-ore"] ?? 0) - amount;
-      addBuffer(machine.outputBuffers, "iron-ore", amount);
-      machine.status = "running";
-    } else {
-      machine.status = "idle";
-      machine.blockedReason = "No ore available to buffer.";
+    const resources: ResourceId[] = ["iron-ore", "iron-fragment", "iron-ingot"];
+    let moved = 0;
+    for (const resource of resources) {
+      const available = machine.inputBuffers[resource] ?? 0;
+      const output = machine.outputBuffers[resource] ?? 0;
+      const amount = Math.min(available, STORAGE_TRANSFER_PER_SECOND * dt, 500 - output);
+      if (amount > 0) {
+        machine.inputBuffers[resource] = available - amount;
+        addBuffer(machine.outputBuffers, resource, amount);
+        moved += amount;
+      }
     }
+    machine.status = moved > 0 ? "running" : "idle";
+    machine.blockedReason = moved > 0 ? undefined : "No materials available to store, or storage outputs are full.";
     return;
   }
   machine.status = "idle";
