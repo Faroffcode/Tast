@@ -79,6 +79,24 @@ describe("FactoryOS node connections", () => {
     expect(next.machines[0].inputBuffers["iron-fragment"]).toBe(4);
   });
 
+
+  it("transports material through a conveyor at its rated throughput", () => {
+    const source = createMachine("storage", "source", 0, 0);
+    const belt = createMachine("conveyor", "belt", 200, 0);
+    const target = createMachine("storage", "target", 400, 0);
+    source.outputBuffers["iron-ore"] = 20;
+    const links: Connection[] = [
+      { id: "belt-in", fromMachineId: "source", fromPortId: "ore-out", toMachineId: "belt", toPortId: "ore-in", resourceId: "iron-ore", maxRatePerSecond: 20 },
+      { id: "belt-out", fromMachineId: "belt", fromPortId: "ore-out", toMachineId: "target", toPortId: "ore-in", resourceId: "iron-ore", maxRatePerSecond: 20 }
+    ];
+    let state = createSimulationState([source, belt, target], links, 0);
+    for (let i = 0; i < 10; i++) state = tickSimulation(state, 0.1);
+    const beltMachine = state.machines.find(machine => machine.id === "belt")!;
+    const targetMachine = state.machines.find(machine => machine.id === "target")!;
+    expect(targetMachine.inputBuffers["iron-ore"] ?? 0).toBeCloseTo(5.4, 1);
+    expect(beltMachine.outputBuffers["iron-ore"] ?? 0).toBeCloseTo(0, 5);
+  });
+
   it("blocks powered machinery without an electricity connection", () => {
     const state = createSimulationState([createMachine("extractor", "e1", 0, 0)], [], 250);
     const next = tickSimulation(state, 0.1);
