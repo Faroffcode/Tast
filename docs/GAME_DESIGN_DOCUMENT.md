@@ -857,3 +857,16 @@ Phase 5 extends the direct power network with local energy buffering and turns t
 ### Phase 5 scope boundary
 
 This phase does not yet include animated physical conveyor belts, splitter/merger routing policies, battery charge thresholds, configurable machine priority, or a visual power-grid overlay. Those are future logistics and automation improvements; the current implementation uses the existing node-and-wire network with deterministic connection-order transfers.
+
+
+## Phase 5.1 implementation — Conveyor transport
+
+The logistics layer now includes a buildable conveyor node. A conveyor has typed input/output lanes for iron ore, fragments and ingots, buffers materials between adjacent nodes, and transports up to 6 units per second per material lane. It uses the same connection validation, capacity checks, save data and offline simulation as other machines. This is a functional logistics segment, not yet a rendered belt animation; splitter/merger routing policies and configurable priority are subsequent work.
+
+### Conveyor acceptance checks
+
+- [x] Conveyor exposes matching input and output ports for all current solid materials.
+- [x] Conveyor moves materials without changing resource type.
+- [x] Per-lane transfer is capped at 6 units per second.
+- [x] Input/output buffers apply backpressure and preserve materials.
+- [x] Conveyor operation is covered by deterministic simulation tests.
