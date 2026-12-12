@@ -1,5 +1,4 @@
 import type { SimulationState } from "./simulation";
-import type { SimulationState } from "./simulation";
 
 const DB_NAME = "factoryos-local";
 const STORE_NAME = "saves";
@@ -71,7 +70,7 @@ export function applyOfflineProgress(save: SaveEnvelope, now = Date.now()): { st
   if (save.version !== SAVE_VERSION) throw new Error("This save was created by an unsupported FactoryOS version.");
   const elapsed = Math.max(0, (now - save.savedAt) / 1000);
   const elapsedSeconds = Math.min(elapsed, MAX_OFFLINE_SECONDS);
-  const state = { ...save.state };
+  let state: SimulationState = { ...save.state };
   if (elapsedSeconds > 0) {
     let remaining = elapsedSeconds;
     // One-second steps preserve the order of production, transport and market sales.
