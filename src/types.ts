@@ -1,4 +1,4 @@
-export type MachineType = "extractor" | "crusher" | "smelter" | "market" | "storage" | "generator" | "battery";
+export type MachineType = "extractor" | "crusher" | "smelter" | "market" | "storage" | "generator" | "battery" | "conveyor";
 export type ResourceId = "iron-ore" | "iron-fragment" | "iron-ingot" | "electricity";
 export type MachineStatus = "running" | "idle" | "waiting-input" | "output-blocked" | "no-power" | "disabled" | "fault";
 export type PortDirection = "input" | "output";
@@ -53,6 +53,11 @@ const port = (id: string, label: string, direction: PortDirection, resource: Res
   ({ id, label, direction, resource, maxRatePerSecond, capacity });
 
 const powerInput = () => port("power-in", "Power input", "input", "electricity", 20, 100);
+const conveyorPorts = (): PortDefinition[] => ([
+  port("ore-in", "Ore input", "input", "iron-ore", 6), port("ore-out", "Ore output", "output", "iron-ore", 6),
+  port("fragment-in", "Fragment input", "input", "iron-fragment", 6), port("fragment-out", "Fragment output", "output", "iron-fragment", 6),
+  port("ingot-in", "Ingot input", "input", "iron-ingot", 6), port("ingot-out", "Ingot output", "output", "iron-ingot", 6)
+]);
 
 export const MACHINE_CATALOG: MachineDefinition[] = [
   { type: "extractor", name: "Extractor", description: "Extracts iron ore. Requires 0.5 power units/s.", cost: 100, color: 0x3b82f6, output: "Iron ore", ports: [powerInput(), port("ore-out", "Ore output", "output", "iron-ore", 4)] },
@@ -65,7 +70,8 @@ export const MACHINE_CATALOG: MachineDefinition[] = [
     port("ingot-in", "Ingot input", "input", "iron-ingot", 8, 500), port("ingot-out", "Ingot output", "output", "iron-ingot", 8, 500)
   ] },
   { type: "generator", name: "Generator", description: "Generates 20 power units per second.", cost: 150, color: 0xa78bfa, output: "Electricity", ports: [port("power-out", "Power output", "output", "electricity", 20, 200)] },
-  { type: "battery", name: "Battery", description: "Stores up to 500 electricity units. Charges and discharges at 10 units/s.", cost: 300, color: 0xeab308, output: "Stored electricity", ports: [port("charge-in", "Charge input", "input", "electricity", 10, 500), port("power-out", "Power output", "output", "electricity", 10, 500)] }
+  { type: "battery", name: "Battery", description: "Stores up to 500 electricity units. Charges and discharges at 10 units/s.", cost: 300, color: 0xeab308, output: "Stored electricity", ports: [port("charge-in", "Charge input", "input", "electricity", 10, 500), port("power-out", "Power output", "output", "electricity", 10, 500)] },
+  { type: "conveyor", name: "Conveyor", description: "Moves ore, fragments or ingots between machines at up to 6 units/s.", cost: 80, color: 0x64748b, output: "Material transport", ports: conveyorPorts() }
 ];
 
 export const RESOURCE_LABELS: Record<ResourceId, string> = {
