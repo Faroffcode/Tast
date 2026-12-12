@@ -1,15 +1,17 @@
 import { useEffect, useRef } from "react";
 import { Application, Container, Graphics, Rectangle, Text } from "pixi.js";
 import type { FederatedPointerEvent } from "pixi.js";
-import type { Machine } from "../types";
-import { MACHINE_CATALOG } from "../types";
+import type { Connection, Machine, PortDefinition } from "../types";
+import { getMachineDefinition, MACHINE_CATALOG } from "../types";
 
 interface Props {
   machines: Machine[];
+  connections: Connection[];
   selectedId: string | null;
-  tool: "select" | "hand";
+  tool: "select" | "hand" | "connect";
   onSelect: (id: string | null) => void;
   onMove: (id: string, x: number, y: number) => void;
+  onConnect: (fromMachineId: string, fromPortId: string, toMachineId: string, toPortId: string) => void;
 }
 
 function addLabel(node: Container, value: string, x: number, y: number, size: number, color: number, bold = false) {
@@ -18,16 +20,23 @@ function addLabel(node: Container, value: string, x: number, y: number, size: nu
   node.addChild(label);
 }
 
-export function GameCanvas({ machines, selectedId, tool, onSelect, onMove }: Props) {
+function portY(port: PortDefinition, definitionPorts: PortDefinition[]) {
+  const sameSide = definitionPorts.filter(item => item.direction === port.direction);
+  const index = sameSide.findIndex(item => item.id === port.id);
+  return 56 + (index - (sameSide.length - 1) / 2) * 28;
+}
+
+export function GameCanvas({ machines, connections, selectedId, tool, onSelect, onMove, onConnect }: Props) {
   const hostRef = useRef<HTMLDivElement>(null);
   const appRef = useRef<Application | null>(null);
   const worldRef = useRef<Container | null>(null);
   const gridRef = useRef<Graphics | null>(null);
   const dragRef = useRef<{ id: string; offsetX: number; offsetY: number } | null>(null);
   const panRef = useRef<{ x: number; y: number; startX: number; startY: number } | null>(null);
-  const latest = useRef({ machines, selectedId, tool, onSelect, onMove });
+  const pendingOutputRef = useRef<{ machineId: string; portId: string } | null>(null);
+  const latest = useRef({ machines, connections, selectedId, tool, onSelect, onMove, onConnect });
   const renderRef = useRef<() => void>(() => {});
-  latest.current = { machines, selectedId, tool, onSelect, onMove };
+  latest.current = { machines, connections, selectedId, tool, onSelect, onMove, onConnect };
 
   useEffect(() => {
     const host = hostRef.current;
@@ -59,9 +68,28 @@ export function GameCanvas({ machines, selectedId, tool, onSelect, onMove }: Pro
     renderRef.current = () => {
       const world = worldRef.current;
       if (!world || disposed) return;
-      const grid = gridRef.current;
       world.removeChildren();
-      if (grid) world.addChild(grid);
+      if (gridRef.current) world.addChild(gridRef.current);
+
+      for (const link of latest.current.connections) {
+        const source = latest.current.machines.find(machine => machine.id === link.fromMachineId);
+        const target = latest.current.machines.find(machine => machine.id === link.toMachineId);
+        if (!source || !target) continue;
+        const sourceDef = getMachineDefinition(source.type);
+        const targetDef = getMachineDefinition(target.type);
+        const outPort = sourceDef.ports.find(port => port.id === link.fromPortId);
+        const inPort = targetDef.ports.find(port => port.id === link.toPortId);
+        if (!outPort || !inPort) continue;
+        const sx = source.x + 190, sy = source.y + portY(outPort, sourceDef.ports);
+        const tx = target.x, ty = target.y + portY(inPort, targetDef.ports);
+        const bend = Math.max(45, Math.abs(tx - sx) * 0.45);
+        const wire = new Graphics();
+        wire.moveTo(sx, sy).bezierCurveTo(sx + bend, sy, tx - bend, ty, tx, ty).stroke({ color: 0x25c78a, width: 2.5, alpha: 0.9 });
+        wire.circle(sx, sy, 3).fill({ color: 0x25c78a });
+        wire.circle(tx, ty, 3).fill({ color: 0x25c78a });
+        world.addChild(wire);
+      }
+
       for (const machine of latest.current.machines) {
         const def = MACHINE_CATALOG.find(item => item.type === machine.type);
         if (!def) continue;
@@ -79,10 +107,37 @@ export function GameCanvas({ machines, selectedId, tool, onSelect, onMove }: Pro
         node.addChild(card);
         addLabel(node, def.name.toUpperCase(), 27, 16, 10, 0xa9b9cc, true);
         addLabel(node, machine.name, 14, 39, 13, 0xf1f5f9, true);
-        addLabel(node, `OUTPUT  ${machine.productionRate.toFixed(2)}/s`, 14, 68, 10, 0x9aabc0);
-        addLabel(node, machine.enabled ? "● READY" : "Ⅱ DISABLED", 14, 89, 9, machine.enabled ? 0x4ade80 : 0xf87171);
-        node.addChild(new Graphics().circle(0, 56, 5).fill({ color: 0x94a3b8 }));
-        node.addChild(new Graphics().circle(190, 56, 5).fill({ color: 0x22c55e }));
+        addLabel(node, `OUT  ${(machine.outputBuffers[def.ports.find(p => p.direction === "output")?.resource ?? "iron-ore"] ?? 0).toFixed(1)}`, 14, 68, 10, 0x9aabc0);
+        addLabel(node, machine.status.toUpperCase().replace("-", " "), 14, 89, 9, machine.enabled ? 0x4ade80 : 0xf87171);
+
+        for (const port of def.ports) {
+          const x = port.direction === "input" ? 0 : 190;
+          const y = portY(port, def.ports);
+          const portGraphic = new Graphics();
+          portGraphic.circle(x, y, 7).fill({ color: port.direction === "input" ? 0x60a5fa : 0x25c78a });
+          portGraphic.circle(x, y, 3).fill({ color: 0xe7f0fa });
+          portGraphic.eventMode = "static";
+          portGraphic.cursor = latest.current.tool === "connect" ? "crosshair" : "pointer";
+          portGraphic.hitArea = new Rectangle(x - 10, y - 10, 20, 20);
+          portGraphic.on("pointerdown", (event: FederatedPointerEvent) => {
+            event.stopPropagation();
+            if (latest.current.tool === "connect" && port.direction === "output") {
+              pendingOutputRef.current = { machineId: machine.id, portId: port.id };
+            } else if (latest.current.tool === "select") {
+              latest.current.onSelect(machine.id);
+            }
+          });
+          portGraphic.on("pointerup", (event: FederatedPointerEvent) => {
+            event.stopPropagation();
+            const pending = pendingOutputRef.current;
+            if (latest.current.tool === "connect" && port.direction === "input" && pending) {
+              latest.current.onConnect(pending.machineId, pending.portId, machine.id, port.id);
+              pendingOutputRef.current = null;
+            }
+          });
+          node.addChild(portGraphic);
+        }
+
         node.on("pointerdown", (event: FederatedPointerEvent) => {
           event.stopPropagation();
           if (latest.current.tool === "select") {
@@ -115,6 +170,7 @@ export function GameCanvas({ machines, selectedId, tool, onSelect, onMove }: Pro
           panRef.current = { x: world.x, y: world.y, startX: event.global.x, startY: event.global.y };
         } else if (event.target === app.stage) {
           latest.current.onSelect(null);
+          pendingOutputRef.current = null;
         }
       });
       app.stage.on("pointermove", (event: FederatedPointerEvent) => {
@@ -125,9 +181,7 @@ export function GameCanvas({ machines, selectedId, tool, onSelect, onMove }: Pro
         const drag = dragRef.current;
         if (drag) {
           const p = world.toLocal(event.global);
-          const x = Math.round((p.x - drag.offsetX) / 16) * 16;
-          const y = Math.round((p.y - drag.offsetY) / 16) * 16;
-          latest.current.onMove(drag.id, x, y);
+          latest.current.onMove(drag.id, Math.round((p.x - drag.offsetX) / 16) * 16, Math.round((p.y - drag.offsetY) / 16) * 16);
         }
       });
       app.stage.on("pointerup", () => { dragRef.current = null; panRef.current = null; });
@@ -142,7 +196,6 @@ export function GameCanvas({ machines, selectedId, tool, onSelect, onMove }: Pro
         world.position.set(point.x - local.x * next, point.y - local.y * next);
         drawGrid();
       }, { passive: false });
-
       drawGrid();
       renderRef.current();
     };
@@ -161,9 +214,6 @@ export function GameCanvas({ machines, selectedId, tool, onSelect, onMove }: Pro
     };
   }, []);
 
-  useEffect(() => {
-    renderRef.current();
-  }, [machines, selectedId, tool]);
-
+  useEffect(() => { renderRef.current(); }, [machines, connections, selectedId, tool]);
   return <div className="game-canvas" ref={hostRef} aria-label="Factory workspace canvas" />;
 }
