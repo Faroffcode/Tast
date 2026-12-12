@@ -2,52 +2,76 @@
 
 **Build. Connect. Automate. Optimize. Expand.**
 
-FactoryOS is an offline-first industrial automation and idle tycoon game. Players design interconnected production networks, transform raw materials into finished goods, manage energy and storage, research technologies, and expand a growing factory.
+FactoryOS is an offline-first industrial automation and idle tycoon game. Design interconnected production networks, transform raw materials into finished goods, manage energy and storage, research technologies, and expand a growing factory.
 
 ## Project status
 
-**Planning / design stage.** The repository currently contains the game design and implementation plan. The first development milestone is the interactive factory workspace and node-connection editor.
+**Phase 1 prototype — workspace editor in progress.** The repository now contains the React + TypeScript application foundation, a PixiJS grid workspace, draggable machine cards, a build catalogue and a machine inspector. Production simulation, node connections and local save/load are planned next; they are not implemented in this prototype yet.
 
-## Core experience
+## Current prototype
 
-- A realistic, desktop-style industrial control interface.
-- A large grid workspace with draggable machine nodes.
+- Dark industrial desktop-style interface.
+- PixiJS grid workspace with mouse-wheel zoom and hand-tool panning.
+- Select, move and inspect machine nodes.
+- Build catalogue with six starter machine types.
+- Machine enable/disable, upgrade and delete controls.
+- Responsive layout for narrower screens.
+
+## Planned game systems
+
 - Typed input/output ports and configurable connections.
-- Production recipes, resource buffers, logistics and energy.
-- An idle economy with upgrades and offline progress.
+- Extractor → Crusher → Smelter → Market production chain.
+- Production recipes, resource buffers, throughput and energy.
+- Idle economy and offline progress.
+- IndexedDB local saves, backup and JSON export.
 - Research, achievements and factory expansion.
-- Local-only saves; no account, hosted backend or paid API required.
 
-## Planned technology
+## Technology
 
 | Area | Technology |
 |---|---|
 | UI | React + TypeScript |
-| Build | Vite |
+| Build | Vite + Node.js |
 | Canvas rendering | PixiJS |
-| Simulation | TypeScript simulation engine |
-| Heavy simulation | Web Worker when needed |
-| Saves | IndexedDB |
-| Preferences | LocalStorage |
-| Offline support | PWA / Service Worker |
-| Optional desktop packaging | Electron |
+| Simulation | TypeScript engine |
+| Background calculations | Web Worker when needed |
+| Saves (planned) | IndexedDB |
+| Preferences (planned) | LocalStorage |
+| Offline app shell (planned) | PWA / Service Worker |
 
-Node.js is used for the development toolchain and build scripts. The initial game does not require a remote Node.js server, Express, PostgreSQL or multiplayer infrastructure.
+The initial game does not require a remote Node.js server, Express, PostgreSQL, cloud authentication or paid APIs.
+
+## Run locally
+
+Requirements: Node.js 20 or newer and npm.
+
+```bash
+git clone https://github.com/Faroffcode/Tast.git
+cd Tast
+npm install
+npm run dev
+```
+
+Create a production build:
+
+```bash
+npm run build
+npm run preview
+```
 
 ## Documentation
 
-- [Game Design Document and Technical Implementation Plan](docs/GAME_DESIGN_DOCUMENT.md)
+- [Complete Game Design Document and Technical Roadmap](docs/GAME_DESIGN_DOCUMENT.md)
 
-## First milestone
+## Development roadmap
 
-Build a playable prototype with:
-1. Dark industrial grid workspace, pan and zoom.
-2. Place, select, move and delete machine nodes.
-3. Drag connections from compatible output ports to input ports.
-4. Extractor → Crusher → Smelter → Market production chain.
-5. Resource transfer, machine status and basic production simulation.
-6. Currency earned by selling finished products.
-7. Machine speed upgrades and local save/load.
+1. **Workspace editor:** grid, camera, machine placement, selection and movement.
+2. **Node connections:** typed ports, wires, validation and routing.
+3. **Simulation:** deterministic production, recipes, buffers and machine states.
+4. **Economy:** market sales, currency, purchases and upgrades.
+5. **Persistence:** IndexedDB saves, backups and offline progression.
+6. **Progression:** research, achievements, expansion and additional machines.
+7. **Polish:** animations, audio, tutorial, PWA and distribution.
 
 ## Design principles
 
@@ -57,4 +81,4 @@ Build a playable prototype with:
 - **Readable feedback:** every blocked or stopped machine explains why it cannot operate.
 - **Expandable architecture:** add content without rewriting the simulation core.
 
-See the [complete design document](docs/GAME_DESIGN_DOCUMENT.md) for mechanics, architecture, data models, save strategy, balancing assumptions and the phased roadmap.
+See the [game design document](docs/GAME_DESIGN_DOCUMENT.md) for mechanics, architecture, data models, save strategy, balancing assumptions and the complete roadmap.
