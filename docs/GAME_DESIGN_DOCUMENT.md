@@ -5,7 +5,7 @@
 **Mode:** Single-player, offline-first  
 **Initial platform:** Desktop browser; responsive touch support is a later milestone  
 **Visual direction:** Realistic industrial computer desktop / SCADA-inspired control software  
-**Project status:** Design and planning
+**Project status:** Phase 2 prototype implemented; simulation, persistence and progression remain in development
 
 ---
 
@@ -764,3 +764,30 @@ Do not build dozens of machine types before the first four-machine production ch
 FactoryOS should be a polished, offline industrial automation sandbox with an idle tycoon progression layer. The signature feature is a readable, interactive node network where every resource, connection, machine state and production bottleneck can be inspected. React provides the desktop interface, PixiJS renders the factory workspace, TypeScript owns deterministic simulation, and IndexedDB stores local progress.
 
 **First development objective:** deliver the Phase 1 workspace, then connect the first Extractor → Crusher → Smelter → Market chain and prove the complete production loop before expanding the content.
+
+
+---
+
+## 19. Prototype implementation status
+
+The repository's current Phase 2 prototype implements a first vertical slice of the design:
+
+- React + TypeScript application shell and PixiJS factory workspace.
+- Typed input/output ports for the starter machine chain.
+- Output-to-input connection validation for direction, resource compatibility, duplicate links and a three-link port limit.
+- Visible directed connection wires between machine nodes.
+- A fixed 100 ms simulation tick independent of canvas rendering.
+- Starter production behavior: extractor generates iron ore; crusher converts ore to fragments; smelter converts two fragments into one ingot; market sells ingots for currency.
+- Per-machine input/output buffers and explicit waiting / blocked / disabled statuses.
+- Vitest coverage for connection validation and end-to-end starter-chain sales.
+
+The current implementation is intentionally a prototype, not a complete implementation of every system described in this document. In particular, connection editing/removal, storage routing polish, electricity simulation, save/load, offline catch-up, research, achievements, undo/redo and PWA packaging remain future work. Generator output is currently visual/catalogue scaffolding and does not power machines yet.
+
+### Phase 2 interaction
+
+1. Choose the cable/connect tool in the workspace toolbar.
+2. Start at a green output port on a source machine.
+3. Release on a blue input port on a destination machine.
+4. Invalid resource or direction combinations are rejected with a reason in the inspector notice.
+5. Start the simulation and watch buffers fill, resources move along links and the market sell completed ingots.
+
