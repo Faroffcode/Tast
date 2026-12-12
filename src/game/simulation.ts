@@ -12,7 +12,7 @@ export interface SimulationState {
 }
 
 const BUFFER_CAPACITY = 100;
-const GENERATOR_OUTPUT_PER_SECOND = 20;
+const GENERATOR_OUTPUT_PER_SECOND = 20;\nconst STORAGE_TRANSFER_PER_SECOND = 8;\nconst BATTERY_CAPACITY = 500;\nconst BATTERY_RATE_PER_SECOND = 10;
 const POWER_DEMAND: Partial<Record<Machine["type"], number>> = {
   extractor: 0.5,
   crusher: 1,
