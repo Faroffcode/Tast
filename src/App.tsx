@@ -3,6 +3,7 @@ import { Activity, BatteryCharging, BookOpen, Boxes, Cable, ChevronDown, CircleD
 import { GameCanvas } from "./game/GameCanvas";
 import { validateConnection } from "./game/connections";
 import { createSimulationState, tickSimulation } from "./game/simulation";
+import { applyOfflineProgress, loadSave, writeSave } from "./game/persistence";
 import { createMachine, getMachineDefinition, MACHINE_CATALOG, RESOURCE_LABELS, type Connection, type Machine, type MachineType } from "./types";
 
 const initialMachines: Machine[] = [
@@ -14,6 +15,9 @@ const initialMachines: Machine[] = [
 
 export default function App() {
   const [game, setGame] = useState(() => createSimulationState(initialMachines, [], 250));
+  const [loaded, setLoaded] = useState(false);
+  const [saveStatus, setSaveStatus] = useState("LOADING LOCAL SAVE");
+  const [lastOfflineSeconds, setLastOfflineSeconds] = useState(0);
   const [selectedId, setSelectedId] = useState<string | null>("m-1");
   const [running, setRunning] = useState(true);
   const [tool, setTool] = useState<"select" | "hand" | "connect">("select");
@@ -30,10 +34,10 @@ export default function App() {
   }, [machines]);
 
   useEffect(() => {
-    if (!running) return;
+    if (!running || !loaded) return;
     const timer = window.setInterval(() => setGame(current => tickSimulation(current, 0.1)), 100);
     return () => window.clearInterval(timer);
-  }, [running]);
+  }, [running, loaded]);
 
   const addMachine = useCallback((type: MachineType) => {
     const definition = getMachineDefinition(type);
@@ -140,7 +144,7 @@ export default function App() {
 
         <section className="workspace">
           <div className="workspace-toolbar">
-            <div><span className="crumb">FACILITY 01</span><span className="crumb-sep">/</span><strong>Production floor</strong><span className="autosave">SIMULATION LIVE</span></div>
+            <div><span className="crumb">FACILITY 01</span><span className="crumb-sep">/</span><strong>Production floor</strong><span className="autosave">{saveStatus}</span></div>
             <div className="toolbar-actions">
               <button className={tool === "select" ? "tool active" : "tool"} onClick={() => setTool("select")} title="Select and move"><MousePointer2 size={16}/></button>
               <button className={tool === "hand" ? "tool active" : "tool"} onClick={() => setTool("hand")} title="Pan workspace"><Hand size={16}/></button>
@@ -170,10 +174,10 @@ export default function App() {
             </div>
             <div className="inspector-actions"><button className="primary-button" onClick={upgradeSelected} disabled={money < 100 * selected.level}>Upgrade · ${100 * selected.level}</button><button className="danger-button" onClick={deleteSelected}><Trash2 size={14}/> Remove machine</button></div>
           </> : <div className="empty-inspector"><Factory size={28}/><strong>No machine selected</strong><span>Select a machine on the workspace to inspect its properties.</span></div>}
-          <div className="inspector-hint"><BatteryCharging size={15}/>{notice}</div>
+          <div className="inspector-section"><label>PRODUCTION STATISTICS</label><div className="metric-row"><span>Iron ore extracted</span><strong>{productionStats.ore.toFixed(1)}</strong></div><div className="metric-row"><span>Fragments crushed</span><strong>{productionStats.fragments.toFixed(1)}</strong></div><div className="metric-row"><span>Ingots smelted</span><strong>{productionStats.ingots.toFixed(1)}</strong></div><div className="metric-row"><span>Ingots sold</span><strong>{productionStats.sold.toFixed(1)}</strong></div></div>\n          <div className="inspector-section"><label>BOTTLENECK MONITOR</label>{bottlenecks.length ? bottlenecks.map(item => <div className="link-row" key={item.id}><span title={item.reason}>{item.name}: {item.status.replace("-", " ")}</span><button className="text-button" onClick={() => setSelectedId(item.id)}>Inspect</button></div>) : <p className="blocked-reason">No blocked machines detected.</p>}</div>\n          <div className="inspector-hint"><BatteryCharging size={15}/>{notice}</div>
         </aside>
       </div>
-      <footer className="statusbar"><span>FACTORYOS ENGINE <b>0.2.0</b></span><span>OFFLINE-FIRST ENVIRONMENT</span><span>NODE CONNECTION PROTOTYPE</span></footer>
+      <footer className="statusbar"><span>FACTORYOS ENGINE <b>0.2.0</b></span><span>OFFLINE-FIRST ENVIRONMENT</span><span>INDEXEDDB · OFFLINE PROGRESS</span></footer>
     </main>
   );
 }
