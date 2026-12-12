@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { validateConnection } from "./connections";
 import { createSimulationState, tickSimulation } from "./simulation";
+import { applyOfflineProgress } from "./persistence";
 import { createMachine, type Connection } from "../types";
 
 describe("FactoryOS node connections", () => {
@@ -44,5 +45,28 @@ describe("FactoryOS node connections", () => {
     expect(state.totalSold).toBeGreaterThan(0);
     expect(state.money).toBeGreaterThan(250);
     expect(state.totalProduced["iron-ore"]).toBeGreaterThan(0);
+  });
+});
+
+describe("FactoryOS offline progress", () => {
+  it("simulates production while the game is closed", () => {
+    const links: Connection[] = [
+      { id: "off-1", fromMachineId: "extractor-1", fromPortId: "ore-out", toMachineId: "crusher-1", toPortId: "ore-in", resourceId: "iron-ore", maxRatePerSecond: 4 },
+      { id: "off-2", fromMachineId: "crusher-1", fromPortId: "fragment-out", toMachineId: "smelter-1", toPortId: "fragment-in", resourceId: "iron-fragment", maxRatePerSecond: 4 },
+      { id: "off-3", fromMachineId: "smelter-1", fromPortId: "ingot-out", toMachineId: "market-1", toPortId: "ingot-in", resourceId: "iron-ingot", maxRatePerSecond: 4 }
+    ];
+    const state = createSimulationState(machines, links, 250);
+    const result = applyOfflineProgress({ version: 1, savedAt: 1_000, state }, 61_000);
+    expect(result.elapsedSeconds).toBe(60);
+    expect(result.capped).toBe(false);
+    expect(result.state.totalSold).toBeGreaterThan(0);
+    expect(result.state.money).toBeGreaterThan(250);
+  });
+
+  it("caps offline catch-up at eight hours", () => {
+    const state = createSimulationState([], [], 250);
+    const result = applyOfflineProgress({ version: 1, savedAt: 0, state }, 9 * 60 * 60 * 1000);
+    expect(result.elapsedSeconds).toBe(8 * 60 * 60);
+    expect(result.capped).toBe(true);
   });
 });
