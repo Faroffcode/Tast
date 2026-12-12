@@ -1,4 +1,4 @@
-import type { Connection, Machine, ResourceId } from "../types";
+import type { SimulationState } from "./simulation";
 import type { SimulationState } from "./simulation";
 
 const DB_NAME = "factoryos-local";
@@ -72,27 +72,20 @@ export function applyOfflineProgress(save: SaveEnvelope, now = Date.now()): { st
   const elapsed = Math.max(0, (now - save.savedAt) / 1000);
   const elapsedSeconds = Math.min(elapsed, MAX_OFFLINE_SECONDS);
   const state = { ...save.state };
-  // One elapsed-time step keeps catch-up bounded. Machine buffers and links still enforce
-  // their normal capacities/rates, while the market processes any ingots delivered.
   if (elapsedSeconds > 0) {
-    const machines: Machine[] = state.machines.map(machine => ({
-      ...machine,
-      inputBuffers: { ...machine.inputBuffers },
-      outputBuffers: { ...machine.outputBuffers }
-    }));
-    const totals: Partial<Record<ResourceId, number>> = { ...state.totalProduced };
-    state.machines = machines;
-    state.connections = state.connections.map((connection: Connection) => ({ ...connection }));
-    state.totalProduced = totals;
-    const { tickSimulation } = offlineSimulation;
-    return { state: tickSimulation(state, elapsedSeconds), elapsedSeconds, capped: elapsed > MAX_OFFLINE_SECONDS };
+    let remaining = elapsedSeconds;
+    // One-second steps preserve the order of production, transport and market sales.
+    // Catch-up is capped at eight hours (28,800 ticks) to bound load time.
+    while (remaining > 0) {
+      const step = Math.min(1, remaining);
+      state = tickSimulation(state, step);
+      remaining -= step;
+    }
   }
-  return { state, elapsedSeconds, capped: false };
+  return { state, elapsedSeconds, capped: elapsed > MAX_OFFLINE_SECONDS };
 }
 
-// Lazy indirection avoids a runtime import cycle in the save module.
 import { tickSimulation } from "./simulation";
-const offlineSimulation = { tickSimulation };
 
 export async function clearSave(): Promise<void> {
   const db = await openDatabase();
