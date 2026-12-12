@@ -22,12 +22,25 @@ export default function App() {
   const [running, setRunning] = useState(true);
   const [tool, setTool] = useState<"select" | "hand" | "connect">("select");
   const [showBuild, setShowBuild] = useState(true);
-  const [notice, setNotice] = useState("Connect an output port to a matching input port to start moving materials.");
+  const [notice, setNotice] = useState("Connect a generator output to machine power inputs, then connect material ports.");
   const machines = game.machines;
   const connections = game.connections;
   const money = game.money;
   const selected = machines.find(machine => machine.id === selectedId) ?? null;
   const selectedDefinition = selected ? getMachineDefinition(selected.type) : null;
+  const productionStats = useMemo(() => ({
+    ore: game.totalProduced["iron-ore"] ?? 0,
+    fragments: game.totalProduced["iron-fragment"] ?? 0,
+    ingots: game.totalProduced["iron-ingot"] ?? 0,
+    sold: game.totalSold
+  }), [game.totalProduced, game.totalSold]);
+  const bottlenecks = useMemo(() => machines
+    .filter(machine => ["waiting-input", "output-blocked", "no-power", "fault"].includes(machine.status))
+    .map(machine => ({ id: machine.id, name: machine.name, status: machine.status, reason: machine.blockedReason ?? "" })), [machines]);
+  const powerStats = useMemo(() => ({
+    generation: machines.filter(machine => machine.type === "generator" && machine.enabled).length * 20,
+    demand: machines.filter(machine => machine.enabled).reduce((sum, machine) => sum + ({ extractor: 0.5, crusher: 1, smelter: 1.5 }[machine.type as "extractor" | "crusher" | "smelter"] ?? 0), 0)
+  }), [machines]);
   const income = useMemo(() => {
     const market = machines.find(machine => machine.type === "market");
     return market ? (market.inputBuffers["iron-ingot"] ?? 0) * 10 : 0;
@@ -118,7 +131,7 @@ export default function App() {
         <div className="top-stats">
           <div className="stat"><CircleDollarSign size={17}/><div><strong>${money.toFixed(2)}</strong><small>AVAILABLE FUNDS</small></div></div>
           <div className="stat"><Activity size={17}/><div><strong>${game.totalSold ? (game.totalSold * 10).toFixed(2) : "0.00"}</strong><small>LIFETIME SALES</small></div></div>
-          <div className="stat"><Zap size={17}/><div><strong>POWER N/A</strong><small>GRID SYSTEM</small></div></div>
+          <div className="stat"><Zap size={17}/><div><strong>{powerStats.generation.toFixed(1)} / {powerStats.demand.toFixed(1)}</strong><small>POWER GEN / DEMAND</small></div></div>
           <div className="sim-controls"><button className={running ? "icon-button active" : "icon-button"} onClick={() => setRunning(!running)} title={running ? "Pause simulation" : "Start simulation"}>{running ? <Pause size={16}/> : <Play size={16}/>}</button><span>{running ? "RUNNING" : "PAUSED"}</span></div>
         </div>
         <button className="icon-button settings" title="Settings"><Settings size={18}/></button>
