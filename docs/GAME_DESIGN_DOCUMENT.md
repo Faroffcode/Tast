@@ -831,3 +831,29 @@ Power is currently a direct generator-to-consumer network. Batteries, grid-wide 
 - [x] Unpowered machines stop with an explicit `no-power` status.
 - [x] Power generation and consumption are tracked in simulation state.
 - [x] Powered production and offline catch-up are covered by simulation tests.
+
+## 22. Phase 5 implementation status — Storage and energy buffering
+
+Phase 5 extends the direct power network with local energy buffering and turns the storage node into a multi-resource logistics buffer.
+
+- Storage accepts iron ore, iron fragments and iron ingots through separate typed input/output port pairs.
+- Each stored resource has a 500-unit output capacity and an 8-unit/second internal handling rate.
+- Storage retains resources until downstream connections transfer them; full outputs create backpressure rather than deleting materials.
+- Battery machines accept electricity at up to 10 units/second and retain up to 500 units.
+- Batteries expose a separate electricity output port and can discharge at up to 10 units/second through ordinary typed connections.
+- Generator output ports and destination ports support up to five links, allowing a generator to feed a battery alongside direct consumers.
+- Battery and storage state use the existing machine input/output buffers, so the current versioned IndexedDB save format persists them without a schema migration.
+- Offline progress uses the same simulation tick and therefore respects battery charge, discharge, storage capacity and connection throughput.
+
+### Phase 5 acceptance checks
+
+- [x] Storage supports ore, fragments and ingots.
+- [x] Storage capacity and handling throughput are bounded.
+- [x] Battery stores electricity and exposes it through a dedicated output.
+- [x] Battery electricity moves only over valid directed connections.
+- [x] Existing direct generator-to-machine connections remain supported.
+- [x] Tests cover battery-powered production and multi-resource storage.
+
+### Phase 5 scope boundary
+
+This phase does not yet include animated physical conveyor belts, splitter/merger routing policies, battery charge thresholds, configurable machine priority, or a visual power-grid overlay. Those are future logistics and automation improvements; the current implementation uses the existing node-and-wire network with deterministic connection-order transfers.
