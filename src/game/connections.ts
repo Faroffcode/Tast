@@ -32,6 +32,6 @@ export function validateConnection(
   }
   const outputCount = connections.filter(link => link.fromMachineId === fromMachineId && link.fromPortId === fromPortId).length;
   const inputCount = connections.filter(link => link.toMachineId === toMachineId && link.toPortId === toPortId).length;
-  if (outputCount >= 3 || inputCount >= 3) return { valid: false, reason: "Port connection limit reached (3 links)." };
+  if (outputCount >= 5 || inputCount >= 5) return { valid: false, reason: "Port connection limit reached (5 links)." };
   return { valid: true, resourceId: output.resource };
 }
