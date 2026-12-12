@@ -93,7 +93,8 @@ describe("FactoryOS node connections", () => {
     for (let i = 0; i < 10; i++) state = tickSimulation(state, 0.1);
     const beltMachine = state.machines.find(machine => machine.id === "belt")!;
     const targetMachine = state.machines.find(machine => machine.id === "target")!;
-    expect(targetMachine.inputBuffers["iron-ore"] ?? 0).toBeCloseTo(5.4, 1);
+    expect(targetMachine.outputBuffers["iron-ore"] ?? 0).toBeCloseTo(4.8, 1);
+    expect(targetMachine.inputBuffers["iron-ore"] ?? 0).toBeCloseTo(0.6, 1);
     expect(beltMachine.outputBuffers["iron-ore"] ?? 0).toBeCloseTo(0, 5);
   });
 
