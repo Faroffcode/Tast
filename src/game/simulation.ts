@@ -1,5 +1,5 @@
 import { findPort } from "./connections";
-import { getMachineDefinition, type Connection, type Machine, type MachineStatus, type ResourceId } from "../types";
+import type { Connection, Machine, ResourceId } from "../types";
 
 export interface SimulationState {
   machines: Machine[];
@@ -90,7 +90,7 @@ export function tickSimulation(state: SimulationState, dt = 0.1): SimulationStat
     inputBuffers: { ...machine.inputBuffers },
     outputBuffers: { ...machine.outputBuffers }
   }));
-  const next: SimulationState = { ...state, machines, connections: state.connections, totalProduced: { ...state.totalProduced } };
+  const next: SimulationState = { ...state, machines, connections: state.connections.map(link => ({ ...link })), totalProduced: { ...state.totalProduced } };
 
   for (const machine of machines) processMachine(machine, dt, next.totalProduced);
 
