@@ -5,7 +5,7 @@
 **Mode:** Single-player, offline-first  
 **Initial platform:** Desktop browser; responsive touch support is a later milestone  
 **Visual direction:** Realistic industrial computer desktop / SCADA-inspired control software  
-**Project status:** Phase 3 prototype implemented; power balancing and progression remain in development
+**Project status:** Phase 4 prototype implemented; research, batteries and advanced progression remain in development
 
 ---
 
@@ -806,3 +806,28 @@ Phase 3 adds the offline-first single-player loop:
 - The bottleneck monitor lists machines waiting for input, blocked on output or without power (where applicable).
 
 The game remains playable without a network connection after its app assets have been loaded and cached by the browser. A service worker / installable PWA shell is not yet included, so first load still requires the hosted app to be reachable. Power generation and consumption are also not yet implemented as a functioning network; the generator remains a catalogue placeholder.
+
+
+## 21. Phase 4 implementation status — Power and utilities
+
+The Phase 4 prototype adds a functional electricity network to the existing production loop:
+
+- Generator machines produce 20 electricity units per second into a bounded output buffer.
+- Extractors, crushers and smelters expose dedicated electricity input ports.
+- Active production machines consume electricity at configured rates: extractor 0.5/s, crusher 1/s and smelter 1.5/s.
+- Electricity moves only through directed, compatible output-to-input connections; it is not globally available across the factory.
+- Machines without sufficient electricity enter the `no-power` state and explain that a generator connection is required.
+- The top HUD displays installed generation capacity and enabled machine demand.
+- Offline catch-up uses the same powered simulation tick, so disconnected or underpowered machines do not produce while the game is closed.
+- The generator price is set below the starting balance so a new factory can build its first power source.
+
+Power is currently a direct generator-to-consumer network. Batteries, grid-wide distribution, power prioritization, voltage tiers and power overlays are future work. Generator output and machine demand are balancing assumptions and should be tuned through playtesting.
+
+### Phase 4 acceptance checks
+
+- [x] Generator produces electricity into its output buffer.
+- [x] Electricity can be connected only to matching power input ports.
+- [x] Production machines consume electricity before producing materials.
+- [x] Unpowered machines stop with an explicit `no-power` status.
+- [x] Power generation and consumption are tracked in simulation state.
+- [x] Powered production and offline catch-up are covered by simulation tests.
