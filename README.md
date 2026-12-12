@@ -69,7 +69,7 @@ npm run preview
 2. **Node connections:** typed ports, wires, validation and routing.
 3. **Simulation:** deterministic production, recipes, buffers and machine states.
 4. **Economy:** market sales, currency, purchases and upgrades.
-5. **Power grid:** generator-to-machine electricity links and demand balancing.\n6. **Progression:** research, achievements, expansion and additional machines.
+5. **Power and utilities:** generators, battery storage and power routing.
 6. **Progression:** research, achievements, expansion and additional machines.
 7. **Polish:** animations, audio, tutorial, PWA and distribution.
 
