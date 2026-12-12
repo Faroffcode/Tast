@@ -54,6 +54,31 @@ describe("FactoryOS node connections", () => {
     expect(state.totalPowerConsumed).toBeGreaterThan(0);
   });
 
+  it("charges a battery and routes stored electricity to a machine", () => {
+    const generator = createMachine("generator", "g1", 0, 0);
+    const battery = createMachine("battery", "b1", 240, 0);
+    const extractor = createMachine("extractor", "e1", 480, 0);
+    const links: Connection[] = [
+      { id: "charge", fromMachineId: "g1", fromPortId: "power-out", toMachineId: "b1", toPortId: "charge-in", resourceId: "electricity", maxRatePerSecond: 10 },
+      { id: "discharge", fromMachineId: "b1", fromPortId: "power-out", toMachineId: "e1", toPortId: "power-in", resourceId: "electricity", maxRatePerSecond: 10 }
+    ];
+    let state = createSimulationState([generator, battery, extractor], links, 0);
+    for (let i = 0; i < 100; i++) state = tickSimulation(state, 0.1);
+    expect(state.totalProduced["iron-ore"] ?? 0).toBeGreaterThan(0);
+    expect(state.machines.find(machine => machine.id === "b1")?.outputBuffers.electricity ?? 0).toBeGreaterThanOrEqual(0);
+  });
+
+  it("stores iron fragments and ingots as well as ore", () => {
+    const storage = createMachine("storage", "s1", 0, 0);
+    storage.inputBuffers["iron-fragment"] = 12;
+    storage.inputBuffers["iron-ingot"] = 4;
+    const state = createSimulationState([storage], [], 0);
+    const next = tickSimulation(state, 1);
+    expect(next.machines[0].outputBuffers["iron-fragment"]).toBe(8);
+    expect(next.machines[0].outputBuffers["iron-ingot"]).toBe(4);
+    expect(next.machines[0].inputBuffers["iron-fragment"]).toBe(4);
+  });
+
   it("blocks powered machinery without an electricity connection", () => {
     const state = createSimulationState([createMachine("extractor", "e1", 0, 0)], [], 250);
     const next = tickSimulation(state, 0.1);
