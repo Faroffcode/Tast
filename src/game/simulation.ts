@@ -16,12 +16,14 @@ const GENERATOR_OUTPUT_PER_SECOND = 20;
 const STORAGE_TRANSFER_PER_SECOND = 8;
 const BATTERY_CAPACITY = 500;
 const BATTERY_RATE_PER_SECOND = 10;
+const CONVEYOR_RATE_PER_SECOND = 6;
 const POWER_DEMAND: Partial<Record<Machine["type"], number>> = {
   extractor: 0.5,
   crusher: 1,
   smelter: 1.5
 };
 const SALE_PRICES: Partial<Record<ResourceId, number>> = { "iron-ingot": 10 };
+const MATERIAL_RESOURCES: ResourceId[] = ["iron-ore", "iron-fragment", "iron-ingot"];
 
 function addBuffer(buffer: Partial<Record<ResourceId, number>>, resource: ResourceId, amount: number) {
   buffer[resource] = (buffer[resource] ?? 0) + amount;
@@ -57,11 +59,27 @@ function processMachine(machine: Machine, dt: number, totals: Partial<Record<Res
       machine.inputBuffers.electricity = incoming - charge;
       addBuffer(machine.outputBuffers, "electricity", charge);
       machine.status = "running";
-      machine.blockedReason = undefined;
     } else {
       machine.status = stored > 0 ? "idle" : "waiting-input";
       machine.blockedReason = stored > 0 ? undefined : "Waiting for electricity to charge.";
     }
+    return;
+  }
+
+  if (machine.type === "conveyor") {
+    let moved = 0;
+    for (const resource of MATERIAL_RESOURCES) {
+      const available = machine.inputBuffers[resource] ?? 0;
+      const output = machine.outputBuffers[resource] ?? 0;
+      const amount = Math.min(available, CONVEYOR_RATE_PER_SECOND * dt, BUFFER_CAPACITY - output);
+      if (amount > 0) {
+        machine.inputBuffers[resource] = available - amount;
+        addBuffer(machine.outputBuffers, resource, amount);
+        moved += amount;
+      }
+    }
+    machine.status = moved > 0 ? "running" : "waiting-input";
+    machine.blockedReason = moved > 0 ? undefined : "Waiting for material on a conveyor input.";
     return;
   }
 
@@ -120,9 +138,8 @@ function processMachine(machine: Machine, dt: number, totals: Partial<Record<Res
     return;
   }
   if (machine.type === "storage") {
-    const resources: ResourceId[] = ["iron-ore", "iron-fragment", "iron-ingot"];
     let moved = 0;
-    for (const resource of resources) {
+    for (const resource of MATERIAL_RESOURCES) {
       const available = machine.inputBuffers[resource] ?? 0;
       const output = machine.outputBuffers[resource] ?? 0;
       const amount = Math.min(available, STORAGE_TRANSFER_PER_SECOND * dt, 500 - output);
