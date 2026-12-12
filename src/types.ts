@@ -60,7 +60,7 @@ export const MACHINE_CATALOG: MachineDefinition[] = [
   { type: "smelter", name: "Smelter", description: "Smelts fragments into iron ingots. Requires 1.5 power units/s.", cost: 350, color: 0xf59e0b, output: "Iron ingots", ports: [powerInput(), port("fragment-in", "Fragment input", "input", "iron-fragment"), port("ingot-out", "Ingot output", "output", "iron-ingot")] },
   { type: "market", name: "Market", description: "Sells incoming iron ingots.", cost: 250, color: 0x22c55e, output: "Credits", ports: [port("ingot-in", "Ingot input", "input", "iron-ingot")] },
   { type: "storage", name: "Storage", description: "Buffers iron ore between machines.", cost: 150, color: 0x06b6d4, output: "Storage capacity", ports: [port("ore-in", "Ore input", "input", "iron-ore"), port("ore-out", "Ore output", "output", "iron-ore")] },
-  { type: "generator", name: "Generator", description: "Generates 20 power units per second.", cost: 300, color: 0xa78bfa, output: "Electricity", ports: [port("power-out", "Power output", "output", "electricity", 20, 200)] }
+  { type: "generator", name: "Generator", description: "Generates 20 power units per second.", cost: 150, color: 0xa78bfa, output: "Electricity", ports: [port("power-out", "Power output", "output", "electricity", 20, 200)] }
 ];
 
 export const RESOURCE_LABELS: Record<ResourceId, string> = {
