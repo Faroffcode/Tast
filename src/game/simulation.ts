@@ -17,6 +17,7 @@ const STORAGE_TRANSFER_PER_SECOND = 8;
 const BATTERY_CAPACITY = 500;
 const BATTERY_RATE_PER_SECOND = 10;
 const CONVEYOR_RATE_PER_SECOND = 6;
+const ROUTER_RATE_PER_SECOND = 18;
 const POWER_DEMAND: Partial<Record<Machine["type"], number>> = {
   extractor: 0.5,
   crusher: 1,
@@ -63,6 +64,25 @@ function processMachine(machine: Machine, dt: number, totals: Partial<Record<Res
       machine.status = stored > 0 ? "idle" : "waiting-input";
       machine.blockedReason = stored > 0 ? undefined : "Waiting for electricity to charge.";
     }
+    return;
+  }
+
+  if (machine.type === "splitter" || machine.type === "merger") {
+    let moved = 0;
+    for (const resource of MATERIAL_RESOURCES) {
+      const available = machine.inputBuffers[resource] ?? 0;
+      const output = machine.outputBuffers[resource] ?? 0;
+      const amount = Math.min(available, ROUTER_RATE_PER_SECOND * dt, BUFFER_CAPACITY - output);
+      if (amount > 0) {
+        machine.inputBuffers[resource] = available - amount;
+        addBuffer(machine.outputBuffers, resource, amount);
+        moved += amount;
+      }
+    }
+    machine.status = moved > 0 ? "running" : "waiting-input";
+    machine.blockedReason = moved > 0 ? undefined : machine.type === "splitter"
+      ? "Waiting for material to distribute."
+      : "Waiting for material from input lanes.";
     return;
   }
 
@@ -175,7 +195,20 @@ export function tickSimulation(state: SimulationState, dt = 0.1): SimulationStat
 
   for (const machine of machines) processMachine(machine, dt, next.totalProduced, next);
 
-  for (const link of next.connections) {
+  const orderedConnections = [...next.connections];
+  for (const splitter of machines.filter(machine => machine.type === "splitter")) {
+    const positions = orderedConnections
+      .map((link, index) => link.fromMachineId === splitter.id ? index : -1)
+      .filter(index => index >= 0);
+    if (positions.length > 1) {
+      const links = positions.map(index => orderedConnections[index]);
+      const start = Math.floor(splitter.progress) % links.length;
+      const rotated = [...links.slice(start), ...links.slice(0, start)];
+      positions.forEach((position, index) => { orderedConnections[position] = rotated[index]; });
+    }
+  }
+
+  for (const link of orderedConnections) {
     const source = machines.find(machine => machine.id === link.fromMachineId);
     const target = machines.find(machine => machine.id === link.toMachineId);
     if (!source || !target || !source.enabled || !target.enabled) continue;
@@ -189,6 +222,11 @@ export function tickSimulation(state: SimulationState, dt = 0.1): SimulationStat
     source.outputBuffers[link.resourceId] = available - transfer;
     addBuffer(target.inputBuffers, link.resourceId, transfer);
     link.transferredThisSecond = (link.transferredThisSecond ?? 0) + transfer;
+  }
+
+  for (const splitter of machines.filter(machine => machine.type === "splitter")) {
+    const outputCount = next.connections.filter(link => link.fromMachineId === splitter.id).length;
+    if (outputCount > 1) splitter.progress = (Math.floor(splitter.progress) + 1) % outputCount;
   }
 
   for (const machine of machines) {
