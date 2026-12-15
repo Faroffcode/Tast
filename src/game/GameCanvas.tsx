@@ -105,7 +105,8 @@ export function GameCanvas({ machines, connections, selectedId, tool, onSelect, 
         node.position.set(machine.x, machine.y);
         node.eventMode = "static";
         node.cursor = latest.current.tool === "hand" ? "grab" : "pointer";
-        const height = nodeHeight(def.ports);\n        node.hitArea = new Rectangle(0, 0, 190, height);
+        const height = nodeHeight(def.ports);
+        node.hitArea = new Rectangle(0, 0, 190, height);
         const selected = machine.id === latest.current.selectedId;
         const card = new Graphics();
         card.roundRect(0, 0, 190, height, 8).fill({ color: 0x172333, alpha: 0.98 });
