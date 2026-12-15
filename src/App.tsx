@@ -64,6 +64,7 @@ export default function App() {
     const machine = createMachine(type, id, 180 + (machines.length % 4) * 210, 390 + Math.floor(machines.length / 4) * 150);
     setGame(current => ({ ...current, money: current.money - definition.cost, machines: [...current.machines, machine] }));
     setSelectedId(id);
+    setShowMobileBuild(false);
     setNotice(`${definition.name} installed.`);
   }, [machines.length, money]);
 
@@ -176,7 +177,7 @@ export default function App() {
             <button onClick={() => { setShowMobileInspector(true); setShowMobileBuild(false); }}><Settings size={16}/> Inspect</button>
           </div>
           <div className="canvas-wrap">
-            <GameCanvas machines={machines} connections={connections} selectedId={selectedId} tool={tool} onSelect={(id) => { setSelectedId(id); if (id) setShowMobileInspector(true); }} onMove={moveMachine} onConnect={connectPorts} onNotice={setNotice}/>
+            <GameCanvas machines={machines} connections={connections} selectedId={selectedId} tool={tool} onSelect={setSelectedId} onMove={moveMachine} onConnect={connectPorts} onNotice={setNotice}/>
             <div className="canvas-legend"><span><i className="legend-dot running"/> RUNNING</span><span><i className="legend-dot idle"/> IDLE / WAITING</span><span><i className="legend-dot selected"/> SELECTED</span></div>
             <div className="canvas-coordinates">{tool === "connect" ? "CONNECT MODE · DRAG OUTPUT PORT → INPUT PORT" : "GRID SYSTEM · 32 PX · SNAP ENABLED"}</div>
           </div>
