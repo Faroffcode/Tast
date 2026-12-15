@@ -12,6 +12,7 @@ interface Props {
   onSelect: (id: string | null) => void;
   onMove: (id: string, x: number, y: number) => void;
   onConnect: (fromMachineId: string, fromPortId: string, toMachineId: string, toPortId: string) => void;
+  onNotice: (message: string) => void;
 }
 
 function addLabel(node: Container, value: string, x: number, y: number, size: number, color: number, bold = false) {
@@ -34,7 +35,7 @@ function portY(port: PortDefinition, definitionPorts: PortDefinition[]) {
   return nodeHeight(definitionPorts) / 2 + (index - (sameSide.length - 1) / 2) * 24;
 }
 
-export function GameCanvas({ machines, connections, selectedId, tool, onSelect, onMove, onConnect }: Props) {
+export function GameCanvas({ machines, connections, selectedId, tool, onSelect, onMove, onConnect, onNotice }: Props) {
   const hostRef = useRef<HTMLDivElement>(null);
   const appRef = useRef<Application | null>(null);
   const worldRef = useRef<Container | null>(null);
@@ -42,9 +43,9 @@ export function GameCanvas({ machines, connections, selectedId, tool, onSelect, 
   const dragRef = useRef<{ id: string; offsetX: number; offsetY: number } | null>(null);
   const panRef = useRef<{ x: number; y: number; startX: number; startY: number } | null>(null);
   const pendingOutputRef = useRef<{ machineId: string; portId: string } | null>(null);
-  const latest = useRef({ machines, connections, selectedId, tool, onSelect, onMove, onConnect });
+  const latest = useRef({ machines, connections, selectedId, tool, onSelect, onMove, onConnect, onNotice });
   const renderRef = useRef<() => void>(() => {});
-  latest.current = { machines, connections, selectedId, tool, onSelect, onMove, onConnect };
+  latest.current = { machines, connections, selectedId, tool, onSelect, onMove, onConnect, onNotice };
 
   useEffect(() => {
     const host = hostRef.current;
@@ -124,24 +125,30 @@ export function GameCanvas({ machines, connections, selectedId, tool, onSelect, 
           const y = portY(port, def.ports);
           const portGraphic = new Graphics();
           portGraphic.circle(x, y, 7).fill({ color: port.direction === "input" ? 0x60a5fa : 0x25c78a });
+          if (pendingOutputRef.current?.machineId === machine.id && pendingOutputRef.current.portId === port.id) portGraphic.circle(x, y, 11).stroke({ color: 0xfbbf24, width: 2 });
           portGraphic.circle(x, y, 3).fill({ color: 0xe7f0fa });
           portGraphic.eventMode = "static";
           portGraphic.cursor = latest.current.tool === "connect" ? "crosshair" : "pointer";
           portGraphic.hitArea = new Rectangle(x - 10, y - 10, 20, 20);
           portGraphic.on("pointerdown", (event: FederatedPointerEvent) => {
             event.stopPropagation();
-            if (latest.current.tool === "connect" && port.direction === "output") {
-              pendingOutputRef.current = { machineId: machine.id, portId: port.id };
+            if (latest.current.tool === "connect") {
+              if (port.direction === "output") {
+                pendingOutputRef.current = { machineId: machine.id, portId: port.id };
+                latest.current.onNotice(`Output selected: ${machine.name} · ${port.label}. Now tap a compatible blue input port.`);
+                renderRef.current();
+              } else {
+                const pending = pendingOutputRef.current;
+                if (!pending) {
+                  latest.current.onNotice("Tap a green output port first, then tap the destination blue input port.");
+                  return;
+                }
+                latest.current.onConnect(pending.machineId, pending.portId, machine.id, port.id);
+                pendingOutputRef.current = null;
+                renderRef.current();
+              }
             } else if (latest.current.tool === "select") {
               latest.current.onSelect(machine.id);
-            }
-          });
-          portGraphic.on("pointerup", (event: FederatedPointerEvent) => {
-            event.stopPropagation();
-            const pending = pendingOutputRef.current;
-            if (latest.current.tool === "connect" && port.direction === "input" && pending) {
-              latest.current.onConnect(pending.machineId, pending.portId, machine.id, port.id);
-              pendingOutputRef.current = null;
             }
           });
           node.addChild(portGraphic);
@@ -195,6 +202,7 @@ export function GameCanvas({ machines, connections, selectedId, tool, onSelect, 
       });
       app.stage.on("pointerup", () => { dragRef.current = null; panRef.current = null; });
       app.stage.on("pointerupoutside", () => { dragRef.current = null; panRef.current = null; });
+      app.canvas.style.touchAction = "none";
       app.canvas.addEventListener("wheel", (event) => {
         event.preventDefault();
         const next = Math.max(0.45, Math.min(1.8, world.scale.x * (event.deltaY < 0 ? 1.08 : 0.92)));
@@ -205,6 +213,61 @@ export function GameCanvas({ machines, connections, selectedId, tool, onSelect, 
         world.position.set(point.x - local.x * next, point.y - local.y * next);
         drawGrid();
       }, { passive: false });
+
+      // Native pointer tracking adds two-finger pinch zoom while preserving Pixi's one-finger node gestures.
+      const activePointers = new Map<number, { x: number; y: number }>();
+      let pinchStartDistance = 0;
+      let pinchStartScale = 1;
+      let pinchWorldX = 0;
+      let pinchWorldY = 0;
+      let pinchMidX = 0;
+      let pinchMidY = 0;
+      const distance = (a: { x: number; y: number }, b: { x: number; y: number }) => Math.hypot(a.x - b.x, a.y - b.y);
+      const midpoint = (a: { x: number; y: number }, b: { x: number; y: number }) => ({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 });
+      const onPointerDown = (event: PointerEvent) => {
+        activePointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
+        if (activePointers.size === 2) {
+          const [a, b] = [...activePointers.values()];
+          const rect = app.canvas.getBoundingClientRect();
+          const mid = midpoint(a, b);
+          pinchMidX = mid.x - rect.left;
+          pinchMidY = mid.y - rect.top;
+          pinchStartDistance = Math.max(1, distance(a, b));
+          pinchStartScale = world.scale.x;
+          const local = world.toLocal({ x: pinchMidX, y: pinchMidY });
+          pinchWorldX = local.x;
+          pinchWorldY = local.y;
+          dragRef.current = null;
+          panRef.current = null;
+          event.preventDefault();
+        }
+      };
+      const onPointerMove = (event: PointerEvent) => {
+        if (!activePointers.has(event.pointerId)) return;
+        activePointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
+        if (activePointers.size >= 2) {
+          const [a, b] = [...activePointers.values()];
+          const rect = app.canvas.getBoundingClientRect();
+          const mid = midpoint(a, b);
+          const midX = mid.x - rect.left;
+          const midY = mid.y - rect.top;
+          const nextScale = Math.max(0.4, Math.min(2.5, pinchStartScale * distance(a, b) / pinchStartDistance));
+          world.scale.set(nextScale);
+          world.position.set(midX - pinchWorldX * nextScale, midY - pinchWorldY * nextScale);
+          pinchMidX = midX;
+          pinchMidY = midY;
+          drawGrid();
+          event.preventDefault();
+        }
+      };
+      const onPointerUp = (event: PointerEvent) => {
+        activePointers.delete(event.pointerId);
+        if (activePointers.size < 2) pinchStartDistance = 0;
+      };
+      app.canvas.addEventListener("pointerdown", onPointerDown, { passive: false });
+      app.canvas.addEventListener("pointermove", onPointerMove, { passive: false });
+      app.canvas.addEventListener("pointerup", onPointerUp);
+      app.canvas.addEventListener("pointercancel", onPointerUp);
       drawGrid();
       renderRef.current();
     };
