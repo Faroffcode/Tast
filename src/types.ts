@@ -1,4 +1,4 @@
-export type MachineType = "extractor" | "crusher" | "smelter" | "market" | "storage" | "generator" | "battery" | "conveyor";
+export type MachineType = "extractor" | "crusher" | "smelter" | "market" | "storage" | "generator" | "battery" | "conveyor" | "splitter" | "merger";
 export type ResourceId = "iron-ore" | "iron-fragment" | "iron-ingot" | "electricity";
 export type MachineStatus = "running" | "idle" | "waiting-input" | "output-blocked" | "no-power" | "disabled" | "fault";
 export type PortDirection = "input" | "output";
@@ -53,7 +53,7 @@ const port = (id: string, label: string, direction: PortDirection, resource: Res
   ({ id, label, direction, resource, maxRatePerSecond, capacity });
 
 const powerInput = () => port("power-in", "Power input", "input", "electricity", 20, 100);
-const conveyorPorts = (): PortDefinition[] => ([
+const materialResources = [\n  { id: "ore", label: "Ore", resource: "iron-ore" as ResourceId },\n  { id: "fragment", label: "Fragment", resource: "iron-fragment" as ResourceId },\n  { id: "ingot", label: "Ingot", resource: "iron-ingot" as ResourceId }\n];\nconst splitterPorts = (): PortDefinition[] => materialResources.flatMap(item => [\n  port(`${item.id}-in`, `${item.label} input`, "input", item.resource, 18),\n  port(`${item.id}-out-1`, `${item.label} output 1`, "output", item.resource, 6),\n  port(`${item.id}-out-2`, `${item.label} output 2`, "output", item.resource, 6),\n  port(`${item.id}-out-3`, `${item.label} output 3`, "output", item.resource, 6)\n]);\nconst mergerPorts = (): PortDefinition[] => materialResources.flatMap(item => [\n  port(`${item.id}-in-1`, `${item.label} input 1`, "input", item.resource, 6),\n  port(`${item.id}-in-2`, `${item.label} input 2`, "input", item.resource, 6),\n  port(`${item.id}-in-3`, `${item.label} input 3`, "input", item.resource, 6),\n  port(`${item.id}-out`, `${item.label} output`, "output", item.resource, 18)\n]);\n\nconst conveyorPorts = (): PortDefinition[] => ([
   port("ore-in", "Ore input", "input", "iron-ore", 6), port("ore-out", "Ore output", "output", "iron-ore", 6),
   port("fragment-in", "Fragment input", "input", "iron-fragment", 6), port("fragment-out", "Fragment output", "output", "iron-fragment", 6),
   port("ingot-in", "Ingot input", "input", "iron-ingot", 6), port("ingot-out", "Ingot output", "output", "iron-ingot", 6)
@@ -71,7 +71,7 @@ export const MACHINE_CATALOG: MachineDefinition[] = [
   ] },
   { type: "generator", name: "Generator", description: "Generates 20 power units per second.", cost: 150, color: 0xa78bfa, output: "Electricity", ports: [port("power-out", "Power output", "output", "electricity", 20, 200)] },
   { type: "battery", name: "Battery", description: "Stores up to 500 electricity units. Charges and discharges at 10 units/s.", cost: 300, color: 0xeab308, output: "Stored electricity", ports: [port("charge-in", "Charge input", "input", "electricity", 10, 500), port("power-out", "Power output", "output", "electricity", 10, 500)] },
-  { type: "conveyor", name: "Conveyor", description: "Moves ore, fragments or ingots between machines at up to 6 units/s.", cost: 80, color: 0x64748b, output: "Material transport", ports: conveyorPorts() }
+  { type: "conveyor", name: "Conveyor", description: "Moves ore, fragments or ingots between machines at up to 6 units/s.", cost: 80, color: 0x64748b, output: "Material transport", ports: conveyorPorts() },\n  { type: "splitter", name: "Splitter", description: "Distributes each material across up to three output lanes with fair round-robin routing.", cost: 120, color: 0x0ea5e9, output: "Material distribution", ports: splitterPorts() },\n  { type: "merger", name: "Merger", description: "Combines up to three input lanes of each material into one output.", cost: 120, color: 0xd946ef, output: "Material merging", ports: mergerPorts() }
 ];
 
 export const RESOURCE_LABELS: Record<ResourceId, string> = {
