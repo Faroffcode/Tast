@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Activity, BatteryCharging, BookOpen, Boxes, Cable, ChevronDown, CircleDollarSign, Factory, Gauge, Grid3X3, Hand, MousePointer2, Pause, Play, Plus, RotateCcw, Settings, Trash2, Zap } from "lucide-react";
+import { Activity, BatteryCharging, BookOpen, Boxes, Cable, ChevronDown, CircleDollarSign, Factory, Gauge, Grid3X3, Hand, MousePointer2, Pause, Play, Plus, RotateCcw, Settings, Trash2, Zap, X } from "lucide-react";
 import { GameCanvas } from "./game/GameCanvas";
 import { validateConnection } from "./game/connections";
 import { createSimulationState, tickSimulation } from "./game/simulation";
@@ -22,6 +22,8 @@ export default function App() {
   const [running, setRunning] = useState(true);
   const [tool, setTool] = useState<"select" | "hand" | "connect">("select");
   const [showBuild, setShowBuild] = useState(true);
+  const [showMobileBuild, setShowMobileBuild] = useState(false);
+  const [showMobileInspector, setShowMobileInspector] = useState(false);
   const [notice, setNotice] = useState("Connect a generator output to machine power inputs, then connect material ports.");
   const machines = game.machines;
   const connections = game.connections;
@@ -138,7 +140,8 @@ export default function App() {
       </header>
 
       <div className="main-layout">
-        <aside className="left-sidebar">
+        <aside className={`left-sidebar ${showMobileBuild ? "mobile-open" : ""}`}>
+          <div className="mobile-panel-heading"><strong>BUILD CATALOGUE</strong><button className="icon-button" onClick={() => setShowMobileBuild(false)} aria-label="Close build catalogue"><X size={17}/></button></div>
           <div className="sidebar-heading"><span>FACTORY</span><span className="online-dot"/> <small>LOCAL</small></div>
           <button className="nav-item active"><Grid3X3 size={16}/> Workspace <span className="nav-count">01</span></button>
           <button className="nav-item"><Boxes size={16}/> Inventory</button>
@@ -165,15 +168,23 @@ export default function App() {
               <button className="tool" onClick={resetLayout} title="Reset factory"><RotateCcw size={16}/></button>
             </div>
           </div>
+          <div className="mobile-dock">
+            <button onClick={() => { setShowMobileBuild(true); setShowMobileInspector(false); }}><Boxes size={16}/> Build</button>
+            <button className={tool === "select" ? "active" : ""} onClick={() => setTool("select")}><MousePointer2 size={16}/> Select</button>
+            <button className={tool === "hand" ? "active" : ""} onClick={() => setTool("hand")}><Hand size={16}/> Pan</button>
+            <button className={tool === "connect" ? "active" : ""} onClick={() => setTool("connect")}><Cable size={16}/> Connect</button>
+            <button onClick={() => { setShowMobileInspector(true); setShowMobileBuild(false); }}><Settings size={16}/> Inspect</button>
+          </div>
           <div className="canvas-wrap">
-            <GameCanvas machines={machines} connections={connections} selectedId={selectedId} tool={tool} onSelect={setSelectedId} onMove={moveMachine} onConnect={connectPorts} onNotice={setNotice}/>
+            <GameCanvas machines={machines} connections={connections} selectedId={selectedId} tool={tool} onSelect={(id) => { setSelectedId(id); if (id) setShowMobileInspector(true); }} onMove={moveMachine} onConnect={connectPorts} onNotice={setNotice}/>
             <div className="canvas-legend"><span><i className="legend-dot running"/> RUNNING</span><span><i className="legend-dot idle"/> IDLE / WAITING</span><span><i className="legend-dot selected"/> SELECTED</span></div>
             <div className="canvas-coordinates">{tool === "connect" ? "CONNECT MODE · DRAG OUTPUT PORT → INPUT PORT" : "GRID SYSTEM · 32 PX · SNAP ENABLED"}</div>
           </div>
           <div className="workspace-bottom"><span><span className="online-dot"/> SIMULATION {running ? "ACTIVE" : "PAUSED"}</span><span>{machines.length} MACHINES</span><span>{connections.length} CONNECTIONS</span></div>
         </section>
 
-        <aside className="right-sidebar">
+        <aside className={`right-sidebar ${showMobileInspector ? "mobile-open" : ""}`}>
+          <div className="mobile-panel-heading"><strong>MACHINE INSPECTOR</strong><button className="icon-button" onClick={() => setShowMobileInspector(false)} aria-label="Close inspector"><X size={17}/></button></div>
           <div className="panel-title"><span>INSPECTOR</span><span className="panel-id">{selected ? selected.id.toUpperCase() : "NO SELECTION"}</span></div>
           {selected && selectedDefinition ? <>
             <div className="machine-preview"><div className="machine-glyph" style={{ color: `#${selectedDefinition.color.toString(16).padStart(6, "0")}` }}><Factory size={30}/></div><div><strong>{selected.name}</strong><small>{selectedDefinition.name.toUpperCase()} · LEVEL {selected.level}</small></div></div>
