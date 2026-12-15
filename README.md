@@ -6,14 +6,14 @@ FactoryOS is an offline-first industrial automation and idle tycoon game. Design
 
 ## Project status
 
-**Phase 5 prototype — storage, energy buffering and conveyor logistics.** The repository includes powered production networks, multi-resource storage buffers, battery charge/discharge, rated conveyor transport, local saves and offline simulation.
+**Phase 5 prototype — storage, energy buffering and material logistics.** The repository includes powered production networks, multi-resource storage buffers, battery charge/discharge, conveyors, three-way splitters, mergers, local saves and offline simulation.
 
 ## Current prototype
 
 - Dark industrial desktop-style interface.
 - PixiJS grid workspace with mouse-wheel zoom and hand-tool panning.
 - Select, move and inspect machine nodes.
-- Build catalogue with storage, generator, battery and conveyor infrastructure.
+- Build catalogue with storage, generator, battery, conveyor, splitter and merger infrastructure.
 - Machine enable/disable, upgrade and delete controls.
 - Responsive layout for narrower screens.
 
