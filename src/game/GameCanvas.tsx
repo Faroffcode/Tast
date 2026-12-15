@@ -20,10 +20,18 @@ function addLabel(node: Container, value: string, x: number, y: number, size: nu
   node.addChild(label);
 }
 
+function nodeHeight(definitionPorts: PortDefinition[]) {
+  const maxPortsOnSide = Math.max(
+    definitionPorts.filter(port => port.direction === "input").length,
+    definitionPorts.filter(port => port.direction === "output").length
+  );
+  return Math.max(112, 56 + maxPortsOnSide * 24);
+}
+
 function portY(port: PortDefinition, definitionPorts: PortDefinition[]) {
   const sameSide = definitionPorts.filter(item => item.direction === port.direction);
   const index = sameSide.findIndex(item => item.id === port.id);
-  return 56 + (index - (sameSide.length - 1) / 2) * 28;
+  return nodeHeight(definitionPorts) / 2 + (index - (sameSide.length - 1) / 2) * 24;
 }
 
 export function GameCanvas({ machines, connections, selectedId, tool, onSelect, onMove, onConnect }: Props) {
@@ -97,11 +105,11 @@ export function GameCanvas({ machines, connections, selectedId, tool, onSelect, 
         node.position.set(machine.x, machine.y);
         node.eventMode = "static";
         node.cursor = latest.current.tool === "hand" ? "grab" : "pointer";
-        node.hitArea = new Rectangle(0, 0, 190, 112);
+        const height = nodeHeight(def.ports);\n        node.hitArea = new Rectangle(0, 0, 190, height);
         const selected = machine.id === latest.current.selectedId;
         const card = new Graphics();
-        card.roundRect(0, 0, 190, 112, 8).fill({ color: 0x172333, alpha: 0.98 });
-        card.roundRect(0, 0, 190, 112, 8).stroke({ color: selected ? 0xf59e0b : 0x3a4b61, width: selected ? 2 : 1 });
+        card.roundRect(0, 0, 190, height, 8).fill({ color: 0x172333, alpha: 0.98 });
+        card.roundRect(0, 0, 190, height, 8).stroke({ color: selected ? 0xf59e0b : 0x3a4b61, width: selected ? 2 : 1 });
         card.rect(0, 0, 190, 3).fill({ color: def.color });
         card.circle(15, 22, 4).fill({ color: machine.enabled ? 0x22c55e : 0x64748b });
         node.addChild(card);
