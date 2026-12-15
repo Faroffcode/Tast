@@ -3,3 +3,49 @@
 .blocked-reason{font-size:9px;line-height:1.5;color:#e8b66b;margin:9px 0 0;padding:7px 8px;background:#342b1e;border-left:2px solid #d69a3a;border-radius:3px}
 
 .link-row{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:7px 0;border-bottom:1px solid #263548;color:#aab9ca;font-size:9px}
+
+
+/* Mobile workspace controls */
+.mobile-panel-heading,.mobile-dock{display:none}
+@media(max-width:700px){
+  .app-shell{height:100dvh;min-height:0}
+  .topbar{height:54px;min-height:54px;padding:0 9px;gap:8px}
+  .brand{gap:8px}
+  .brand-mark{width:31px;height:31px}
+  .brand strong{font-size:13px}
+  .top-stats{justify-content:flex-end;gap:8px}
+  .top-stats .stat{display:flex!important}
+  .top-stats .stat:nth-child(n+2){display:none!important}
+  .top-stats .stat strong{font-size:11px}
+  .top-stats .stat small{font-size:7px}
+  .top-stats .sim-controls{gap:5px}
+  .top-stats .sim-controls span{display:none}
+  .settings{display:none}
+  .main-layout{display:flex;flex:1;min-height:0;position:relative}
+  .workspace{width:100%;min-height:0}
+  .workspace-toolbar{height:42px;min-height:42px;padding:0 8px}
+  .workspace-toolbar>div:first-child{gap:5px;font-size:9px}
+  .crumb{font-size:8px}
+  .autosave{font-size:7px;margin-left:2px;max-width:76px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .toolbar-actions{gap:3px}
+  .toolbar-actions .tool{width:28px;height:28px}
+  .toolbar-actions .tool:nth-child(1),.toolbar-actions .tool:nth-child(2),.toolbar-actions .tool:nth-child(3){display:none}
+  .mobile-dock{display:flex;flex-shrink:0;justify-content:space-around;align-items:center;gap:3px;padding:6px 4px;background:#111a27;border-top:1px solid #263548;border-bottom:1px solid #263548}
+  .mobile-dock button{min-width:0;flex:1;min-height:42px;padding:5px 2px;border:1px solid transparent;border-radius:6px;background:transparent;color:#91a2b8;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:8px;touch-action:manipulation}
+  .mobile-dock button.active{background:#26374b;border-color:#45617e;color:#f4b24f}
+  .canvas-wrap{flex:1;min-height:0}
+  .game-canvas{touch-action:none}
+  .canvas-legend{bottom:7px;left:7px;padding:6px 7px;gap:7px}
+  .canvas-legend span{font-size:7px}
+  .workspace-bottom{height:24px;min-height:24px;justify-content:space-between;gap:5px;font-size:7px}
+  .left-sidebar,.right-sidebar{display:none;position:fixed;z-index:30;top:54px;bottom:24px;width:min(88vw,340px);max-height:none;overflow:auto;box-shadow:0 12px 40px #0009;border:1px solid #34465d}
+  .left-sidebar{left:0;border-left:0;border-radius:0 12px 12px 0}
+  .right-sidebar{right:0;border-right:0;border-radius:12px 0 0 12px}
+  .left-sidebar.mobile-open,.right-sidebar.mobile-open{display:flex}
+  .right-sidebar.mobile-open{display:block}
+  .mobile-panel-heading{display:flex;align-items:center;justify-content:space-between;position:sticky;top:-18px;z-index:2;margin:-18px -13px 15px;padding:12px 13px;background:#111a27;border-bottom:1px solid #263548;color:#dce5f0;font-size:10px;letter-spacing:1px}
+  .right-sidebar .mobile-panel-heading{margin:-18px -16px 15px;padding:12px 16px}
+  .sidebar-footer{margin-top:20px}
+  .statusbar{height:20px;min-height:20px;font-size:7px;padding:0 7px}
+  .statusbar span:nth-child(2){display:none}
+}
