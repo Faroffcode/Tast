@@ -870,3 +870,24 @@ The logistics layer now includes a buildable conveyor node. A conveyor has typed
 - [x] Per-lane transfer is capped at 6 units per second.
 - [x] Input/output buffers apply backpressure and preserve materials.
 - [x] Conveyor operation is covered by deterministic simulation tests.
+
+
+## Phase 5.2 implementation — Splitter and merger routing
+
+The logistics catalogue now includes two routing nodes for iron ore, iron fragments and iron ingots:
+
+- A splitter accepts one input lane per material and exposes three independently connectable output lanes. It rotates the first-served output each simulation tick to reduce connection-order bias when material is scarce.
+- A merger accepts up to three input lanes per material and combines their contents into one output lane.
+- Both nodes use bounded machine buffers, typed ports, the normal connection validator and the same deterministic simulation tick used during offline progress.
+- The workspace sizes the node cards to fit their larger port counts so every input/output remains selectable.
+
+### Phase 5.2 acceptance checks
+
+- [x] Splitter supports three output lanes for each solid material.
+- [x] Splitter rotates output service order between ticks.
+- [x] Merger supports three input lanes for each solid material.
+- [x] Merger combines incoming material without changing resource type.
+- [x] Both routing nodes enforce port throughput and buffer capacity.
+- [x] Simulation tests cover three-way splitter distribution and merger aggregation.
+
+The current routing nodes are logical buffer-and-wire machines. Animated belt visuals, user-configurable splitter ratios, priority rules and filter-based routing remain future work.
