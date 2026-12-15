@@ -98,6 +98,48 @@ describe("FactoryOS node connections", () => {
     expect(beltMachine.outputBuffers["iron-ore"] ?? 0).toBeCloseTo(0, 5);
   });
 
+
+  it("splits one material stream fairly across three output lanes", () => {
+    const source = createMachine("storage", "split-source", 0, 0);
+    const splitter = createMachine("splitter", "splitter-1", 220, 0);
+    const targets = [1, 2, 3].map(index => createMachine("storage", `split-target-${index}`, 440, index * 180));
+    source.outputBuffers["iron-ore"] = 20;
+    const links: Connection[] = [
+      { id: "split-feed", fromMachineId: source.id, fromPortId: "ore-out", toMachineId: splitter.id, toPortId: "ore-in", resourceId: "iron-ore", maxRatePerSecond: 4 },
+      ...targets.map((target, index): Connection => ({
+        id: `split-out-${index}`, fromMachineId: splitter.id, fromPortId: `ore-out-${index + 1}`,
+        toMachineId: target.id, toPortId: "ore-in", resourceId: "iron-ore", maxRatePerSecond: 4
+      }))
+    ];
+    let state = createSimulationState([source, splitter, ...targets], links, 0);
+    for (let i = 0; i < 30; i++) state = tickSimulation(state, 0.1);
+    const received = targets.map(target => {
+      const current = state.machines.find(machine => machine.id === target.id)!;
+      return (current.inputBuffers["iron-ore"] ?? 0) + (current.outputBuffers["iron-ore"] ?? 0);
+    });
+    expect(received.every(amount => amount > 0)).toBe(true);
+    expect(Math.max(...received) - Math.min(...received)).toBeLessThan(0.5);
+  });
+
+  it("merges material from three input lanes into one output", () => {
+    const sources = [1, 2, 3].map(index => createMachine("storage", `merge-source-${index}`, 0, index * 150));
+    const merger = createMachine("merger", "merger-1", 240, 0);
+    const target = createMachine("storage", "merge-target", 480, 0);
+    sources.forEach(source => { source.outputBuffers["iron-ore"] = 2; });
+    const links: Connection[] = [
+      ...sources.map((source, index): Connection => ({
+        id: `merge-in-${index}`, fromMachineId: source.id, fromPortId: "ore-out",
+        toMachineId: merger.id, toPortId: `ore-in-${index + 1}`, resourceId: "iron-ore", maxRatePerSecond: 4
+      })),
+      { id: "merge-out", fromMachineId: merger.id, fromPortId: "ore-out", toMachineId: target.id, toPortId: "ore-in", resourceId: "iron-ore", maxRatePerSecond: 4 }
+    ];
+    let state = createSimulationState([...sources, merger, target], links, 0);
+    for (let i = 0; i < 30; i++) state = tickSimulation(state, 0.1);
+    const mergedTarget = state.machines.find(machine => machine.id === target.id)!;
+    expect((mergedTarget.inputBuffers["iron-ore"] ?? 0) + (mergedTarget.outputBuffers["iron-ore"] ?? 0)).toBeGreaterThan(1.5);
+    expect(state.machines.find(machine => machine.id === merger.id)?.outputBuffers["iron-ore"] ?? 0).toBeLessThan(0.01);
+  });
+
   it("blocks powered machinery without an electricity connection", () => {
     const state = createSimulationState([createMachine("extractor", "e1", 0, 0)], [], 250);
     const next = tickSimulation(state, 0.1);
