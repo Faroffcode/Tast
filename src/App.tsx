@@ -178,6 +178,7 @@ export default function App() {
           </div>
           <div className="canvas-wrap">
             <GameCanvas machines={machines} connections={connections} selectedId={selectedId} tool={tool} onSelect={setSelectedId} onMove={moveMachine} onConnect={connectPorts} onNotice={setNotice}/>
+            {tool === "connect" && <div className="connect-help" role="status"><strong>CONNECT MODE</strong><span>{notice}</span><small>Tap green output → switch to Pan and move the workspace if needed → switch back to Connect → tap blue input.</small></div>}
             <div className="canvas-legend"><span><i className="legend-dot running"/> RUNNING</span><span><i className="legend-dot idle"/> IDLE / WAITING</span><span><i className="legend-dot selected"/> SELECTED</span></div>
             <div className="canvas-coordinates">{tool === "connect" ? "CONNECT MODE · DRAG OUTPUT PORT → INPUT PORT" : "GRID SYSTEM · 32 PX · SNAP ENABLED"}</div>
           </div>
