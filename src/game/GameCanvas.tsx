@@ -124,13 +124,15 @@ export function GameCanvas({ machines, connections, selectedId, tool, onSelect, 
           const x = port.direction === "input" ? 0 : 190;
           const y = portY(port, def.ports);
           const portGraphic = new Graphics();
-          portGraphic.circle(x, y, 7).fill({ color: port.direction === "input" ? 0x60a5fa : 0x25c78a });
-          if (pendingOutputRef.current?.machineId === machine.id && pendingOutputRef.current.portId === port.id) portGraphic.circle(x, y, 11).stroke({ color: 0xfbbf24, width: 2 });
-          portGraphic.circle(x, y, 3).fill({ color: 0xe7f0fa });
+          // Large invisible hit target makes ports practical to tap on phones.
+          portGraphic.circle(x, y, 10).fill({ color: port.direction === "input" ? 0x60a5fa : 0x25c78a });
+          if (pendingOutputRef.current?.machineId === machine.id && pendingOutputRef.current.portId === port.id) portGraphic.circle(x, y, 14).stroke({ color: 0xfbbf24, width: 3 });
+          portGraphic.circle(x, y, 4).fill({ color: 0xe7f0fa });
           portGraphic.eventMode = "static";
           portGraphic.cursor = latest.current.tool === "connect" ? "crosshair" : "pointer";
-          portGraphic.hitArea = new Rectangle(x - 10, y - 10, 20, 20);
-          portGraphic.on("pointerdown", (event: FederatedPointerEvent) => {
+          portGraphic.hitArea = new Rectangle(x - 23, y - 23, 46, 46);
+          // pointertap avoids starting a connection on an accidental touch-drag.
+          portGraphic.on("pointertap", (event: FederatedPointerEvent) => {
             event.stopPropagation();
             if (latest.current.tool === "connect") {
               if (port.direction === "output") {
